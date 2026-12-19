@@ -21,9 +21,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import xyz.eaker.etlib.ui.neoforge.ClientNetworkBridge;
+import xyz.eaker.etlib.ui.neoforge.ETClientMenuSessionTracker;
 import xyz.eaker.etlib.ui.neoforge.SyncActionC2SPayload;
 import xyz.eaker.etlib.ui.neoforge.SyncValueS2CPayload;
 
@@ -60,6 +62,8 @@ public abstract class ETMenu extends AbstractContainerMenu {
 
     protected final Player player;
     protected final SyncManager syncManager;
+    private final boolean clientSide;
+    private final ETMenuDataStore menuData = new ETMenuDataStore();
 
     private final Map<String, List<Integer>> groupSlotIndices = new LinkedHashMap<>();
     private final Map<Integer, String> slotToGroup = new HashMap<>();
@@ -70,31 +74,72 @@ public abstract class ETMenu extends AbstractContainerMenu {
     private final List<IQuickMoveHandler> quickMoveHandlers = new ArrayList<>();
     private final List<Runnable> broadcastListeners = new ArrayList<>();
     private final List<Consumer<Player>> closeListeners = new ArrayList<>();
+    private final List<Consumer<Player>> sessionEndListeners = new ArrayList<>();
     private boolean closeListenersFired = false;
+    private volatile boolean sessionEnded = false;
 
     protected ETMenu(MenuType<?> menuType, int containerId, Player player) {
         super(menuType, containerId);
         this.player = player;
-        boolean isClient = player.level().isClientSide();
+        boolean isClient = player != null && player.level() != null && player.level().isClientSide();
+        this.clientSide = isClient;
         this.syncManager = new SyncManager(isClient, new ISyncTransport() {
             @Override
             public void sendToClient(String key, byte[] payload) {
-                if (player instanceof ServerPlayer serverPlayer) {
+                if (!sessionEnded && player instanceof ServerPlayer serverPlayer) {
                     PacketDistributor.sendToPlayer(serverPlayer, new SyncValueS2CPayload(containerId, key, payload));
                 }
             }
 
             @Override
             public void sendToServer(String key, byte[] payload) {
-                if (player.level().isClientSide()) {
+                if (!sessionEnded && clientSide) {
                     ClientNetworkBridge.sendToServer(new SyncActionC2SPayload(containerId, key, payload));
                 }
             }
         });
+        if (isClient) {
+            ETClientMenuSessionTracker.track(this);
+        }
     }
 
     public SyncManager syncManager() {
         return syncManager;
+    }
+
+    public Player player() {
+        return player;
+    }
+
+    /**
+     * Binds a local per-instance object to {@code key} on this menu.
+     * Throws {@link IllegalArgumentException} if {@code value} does not match {@link ETMenuKey#type()},
+     * or {@link IllegalStateException} if {@code key} (or another key with the same {@code id}) was already bound.
+     */
+    public <T> void set(ETMenuKey<T> key, T value) {
+        menuData.set(key, value);
+    }
+
+    /**
+     * Reads the local per-instance object bound to {@code key} on this menu, or {@link Optional#empty()}
+     * if {@code key} has not been mounted on this menu instance.
+     */
+    public <T> Optional<T> get(ETMenuKey<T> key) {
+        return menuData.get(key);
+    }
+
+    /**
+     * Returns {@code true} if {@code key} has been mounted on this menu instance.
+     */
+    public boolean has(ETMenuKey<?> key) {
+        return menuData.has(key);
+    }
+
+    /**
+     * Internal/framework accessor providing direct {@link ETUIContext.IMenuDataAccess} bridging for {@link ETUIContext}.
+     */
+    protected final ETUIContext.IMenuDataAccess menuDataAccess() {
+        return menuData;
     }
 
     /**
@@ -139,7 +184,12 @@ public abstract class ETMenu extends AbstractContainerMenu {
     }
 
     /**
-     * Registers a session-close cleanup callback invoked once when {@link #removed(Player)} runs.
+     * Registers a callback invoked once when {@link #removed(Player)} first runs on this menu.
+     *
+     * <p>Note: On the client, {@code AbstractContainerScreen.removed()} calls {@code menu.removed(player)}
+     * whenever the active screen changes (including temporarily switching to a recipe viewer such as JIV
+     * while this menu remains the player's active {@code containerMenu}). For session-scoped resource
+     * cleanup that must survive viewer round-trips, prefer {@link #addSessionEndListener(Consumer)}.
      */
     public Runnable addCloseListener(Consumer<Player> listener) {
         Objects.requireNonNull(listener, "listener");
@@ -153,6 +203,67 @@ public abstract class ETMenu extends AbstractContainerMenu {
     public Runnable addCloseListener(Runnable listener) {
         Objects.requireNonNull(listener, "listener");
         return addCloseListener(p -> listener.run());
+    }
+
+    /**
+     * Registers a session-end callback invoked at most once when this menu session genuinely terminates
+     * (container closed, replaced by another container, invalidated on server, or client disconnected).
+     * Switching temporarily from a container screen to a viewer screen (such as JIV) and returning
+     * does NOT end the session.
+     */
+    public Runnable addSessionEndListener(Consumer<Player> listener) {
+        Objects.requireNonNull(listener, "listener");
+        if (sessionEnded) {
+            listener.accept(player);
+            return () -> {};
+        }
+        sessionEndListeners.add(listener);
+        return () -> sessionEndListeners.remove(listener);
+    }
+
+    /**
+     * Convenience overload of {@link #addSessionEndListener(Consumer)} for parameterless cleanup tasks.
+     */
+    public Runnable addSessionEndListener(Runnable listener) {
+        Objects.requireNonNull(listener, "listener");
+        return addSessionEndListener(p -> listener.run());
+    }
+
+    /**
+     * Returns {@code true} once this menu session has terminated and fired its session-end callbacks.
+     */
+    public boolean isSessionEnded() {
+        return sessionEnded;
+    }
+
+    /**
+     * Marks this menu session as ended and fires all registered {@link #addSessionEndListener(Consumer)}
+     * callbacks at most once.
+     */
+    public void endSession(Player closingPlayer) {
+        if (sessionEnded) {
+            return;
+        }
+        final List<Consumer<Player>> snapshot;
+        synchronized (this) {
+            if (sessionEnded) {
+                return;
+            }
+            sessionEnded = true;
+            snapshot = List.copyOf(sessionEndListeners);
+            sessionEndListeners.clear();
+        }
+        if (clientSide) {
+            ETClientMenuSessionTracker.untrack(this);
+        }
+        Player effectivePlayer = closingPlayer != null ? closingPlayer : this.player;
+        for (Consumer<Player> listener : snapshot) {
+            try {
+                listener.accept(effectivePlayer);
+            } catch (RuntimeException e) {
+                LOGGER.warn("Exception in ETMenu session-end listener", e);
+            }
+        }
     }
 
     /**
@@ -428,6 +539,9 @@ public abstract class ETMenu extends AbstractContainerMenu {
 
     @Override
     public void broadcastChanges() {
+        if (sessionEnded) {
+            return;
+        }
         if (!broadcastListeners.isEmpty()) {
             for (Runnable listener : List.copyOf(broadcastListeners)) {
                 try {
@@ -455,6 +569,9 @@ public abstract class ETMenu extends AbstractContainerMenu {
                         }
                     }
                 }
+            }
+            if (!clientSide || player == null || player.containerMenu != this) {
+                endSession(player);
             }
         } finally {
             super.removed(player);

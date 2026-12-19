@@ -28,6 +28,7 @@ import xyz.eaker.etlib.api.ui.ETUI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -80,6 +81,54 @@ public final class ETUIContext<D> {
         Runnable addBroadcastListener(Runnable listener);
 
         Runnable addCloseListener(Consumer<Player> listener);
+
+        default Runnable addSessionEndListener(Consumer<Player> listener) {
+            return () -> {};
+        }
+    }
+
+    /**
+     * Abstraction over per-menu local instance data storage shared between {@link ETUIContext}
+     * and {@link ETMenu}.
+     */
+    public interface IMenuDataAccess {
+        /**
+         * Default unbound data access used by legacy {@link ETUIContext} constructors that are not
+         * backed by an {@link ETMenu}. Reads safely return {@link Optional#empty()}, while writes
+         * fail fast with {@link IllegalStateException} so data is never silently lost.
+         */
+        IMenuDataAccess UNBOUND = new IMenuDataAccess() {
+            @Override
+            public <T> void set(ETMenuKey<T> key, T value) {
+                Objects.requireNonNull(key, "key");
+                Objects.requireNonNull(value, "value");
+                throw new IllegalStateException(
+                        "Cannot bind ETMenuKey '" + key.id() + "': this ETUIContext is not associated with an ETMenu "
+                                + "(use an ETMenu-backed context or ETUIContext.createStandaloneDataAccess())");
+            }
+
+            @Override
+            public <T> Optional<T> get(ETMenuKey<T> key) {
+                Objects.requireNonNull(key, "key");
+                return Optional.empty();
+            }
+        };
+
+        <T> void set(ETMenuKey<T> key, T value);
+
+        <T> Optional<T> get(ETMenuKey<T> key);
+
+        default boolean has(ETMenuKey<?> key) {
+            return get(key).isPresent();
+        }
+    }
+
+    /**
+     * Creates a standalone {@link IMenuDataAccess} instance for headless unit tests that verify
+     * {@link #set(ETMenuKey, Object)} and {@link #get(ETMenuKey)} without constructing an {@link ETMenu}.
+     */
+    public static IMenuDataAccess createStandaloneDataAccess() {
+        return new ETMenuDataStore();
     }
 
     private final D data;
@@ -89,6 +138,7 @@ public final class ETUIContext<D> {
     private final SyncManager syncManager;
     private final ISlotRegistrar slotRegistrar;
     private final IMenuHooks menuHooks;
+    private final IMenuDataAccess menuData;
     private UITheme theme;
 
     public ETUIContext(
@@ -99,7 +149,7 @@ public final class ETUIContext<D> {
             SyncManager syncManager,
             ISlotRegistrar slotRegistrar
     ) {
-        this(data, player, playerInventory, isClient, syncManager, slotRegistrar, IMenuHooks.NOOP);
+        this(data, player, playerInventory, isClient, syncManager, slotRegistrar, IMenuHooks.NOOP, IMenuDataAccess.UNBOUND);
     }
 
     public ETUIContext(
@@ -111,6 +161,19 @@ public final class ETUIContext<D> {
             ISlotRegistrar slotRegistrar,
             IMenuHooks menuHooks
     ) {
+        this(data, player, playerInventory, isClient, syncManager, slotRegistrar, menuHooks, IMenuDataAccess.UNBOUND);
+    }
+
+    public ETUIContext(
+            D data,
+            Player player,
+            Inventory playerInventory,
+            boolean isClient,
+            SyncManager syncManager,
+            ISlotRegistrar slotRegistrar,
+            IMenuHooks menuHooks,
+            IMenuDataAccess menuData
+    ) {
         this.data = data;
         this.player = player;
         this.playerInventory = playerInventory;
@@ -118,6 +181,7 @@ public final class ETUIContext<D> {
         this.syncManager = Objects.requireNonNull(syncManager, "syncManager");
         this.slotRegistrar = Objects.requireNonNull(slotRegistrar, "slotRegistrar");
         this.menuHooks = menuHooks != null ? menuHooks : IMenuHooks.NOOP;
+        this.menuData = menuData != null ? menuData : IMenuDataAccess.UNBOUND;
     }
 
     public D data() {
@@ -261,7 +325,11 @@ public final class ETUIContext<D> {
     }
 
     /**
-     * Registers a menu-session close callback invoked once when {@link ETMenu#removed(Player)} runs.
+     * Registers a callback invoked once when {@link ETMenu#removed(Player)} first runs.
+     *
+     * <p>On the client, {@code AbstractContainerScreen.removed()} invokes {@code menu.removed(player)}
+     * even when temporarily switching to an overlay/viewer screen (such as JIV) while the container
+     * session remains open. Prefer {@link #onSessionEnd(Consumer)} for session-scoped cleanup.
      */
     public Runnable onClose(Consumer<Player> listener) {
         return menuHooks.addCloseListener(listener);
@@ -276,6 +344,23 @@ public final class ETUIContext<D> {
     }
 
     /**
+     * Registers a session-end callback invoked at most once when the backing {@link ETMenu} session
+     * genuinely terminates (container closed, replaced by another container, invalidated on server,
+     * or client disconnected). Survives temporary screen switches to recipe viewers.
+     */
+    public Runnable onSessionEnd(Consumer<Player> listener) {
+        return menuHooks.addSessionEndListener(listener);
+    }
+
+    /**
+     * Parameterless overload of {@link #onSessionEnd(Consumer)}.
+     */
+    public Runnable onSessionEnd(Runnable listener) {
+        Objects.requireNonNull(listener, "listener");
+        return menuHooks.addSessionEndListener(p -> listener.run());
+    }
+
+    /**
      * Optional per-screen theme override applied when {@link ETDynamicScreen} initializes.
      */
     public ETUIContext<D> theme(UITheme theme) {
@@ -285,6 +370,31 @@ public final class ETUIContext<D> {
 
     public UITheme theme() {
         return theme;
+    }
+
+    // --- Per-menu local instance capabilities / data ---
+
+    /**
+     * Mounts a local per-instance object under {@code key} on the backing {@link ETMenu}.
+     * Fails fast if {@code value} is of the wrong type, if {@code key} is already bound on this menu,
+     * or if this context is not associated with an {@link ETMenu} (nor a standalone test data store).
+     */
+    public <T> void set(ETMenuKey<T> key, T value) {
+        menuData.set(key, value);
+    }
+
+    /**
+     * Reads a local per-instance object mounted under {@code key}, or {@link Optional#empty()} if absent.
+     */
+    public <T> Optional<T> get(ETMenuKey<T> key) {
+        return menuData.get(key);
+    }
+
+    /**
+     * Returns {@code true} if {@code key} has been mounted in this menu context.
+     */
+    public boolean has(ETMenuKey<?> key) {
+        return menuData.has(key);
     }
 
     // --- Server-authoritative tab scopes ---

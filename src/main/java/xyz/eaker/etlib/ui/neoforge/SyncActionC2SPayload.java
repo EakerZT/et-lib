@@ -32,7 +32,14 @@ public record SyncActionC2SPayload(int containerId, String key, byte[] data) imp
     public static void handleServer(SyncActionC2SPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             var player = context.player();
-            if (player.containerMenu instanceof ETMenu menu && menu.containerId == payload.containerId()) {
+            if (player != null
+                    && player.containerMenu instanceof ETMenu menu
+                    && menu.containerId == payload.containerId()
+                    && !menu.isSessionEnded()) {
+                if (!menu.stillValid(player)) {
+                    player.closeContainer();
+                    return;
+                }
                 menu.syncManager().receiveFromClient(payload.key(), payload.data());
             }
         });

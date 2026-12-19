@@ -158,6 +158,10 @@ public class TextField extends UIElement {
         return submitOnBlur(true);
     }
 
+    public boolean isSubmitOnBlur() {
+        return submitOnBlur;
+    }
+
     public TextField onCancel(Runnable onCancel) {
         this.onCancel = onCancel;
         return this;
@@ -190,6 +194,21 @@ public class TextField extends UIElement {
         this.cursorPos = text.length();
         resetBlink();
         ensureCaretVisible(text);
+    }
+
+    /**
+     * Moves the caret to the end of the current text without an active selection.
+     */
+    public void moveCaretToEnd() {
+        moveCaret(safeText().length(), false);
+    }
+
+    /**
+     * Records the current {@link #textState()} value as already committed so a subsequent
+     * {@link #submitOnBlur(boolean)} focus loss will not re-submit an unchanged normalized value.
+     */
+    protected void markCurrentTextCommitted() {
+        this.lastCommittedText = safeText();
     }
 
     @Override
@@ -294,8 +313,8 @@ public class TextField extends UIElement {
                     && onSubmit != null
                     && validator.test(text)
                     && !text.equals(lastCommittedText)) {
-                lastCommittedText = text;
                 onSubmit.accept(text);
+                lastCommittedText = safeText();
             }
             return;
         }
@@ -432,10 +451,10 @@ public class TextField extends UIElement {
                 return true;
             }
             case KEY_ENTER, KEY_KP_ENTER -> {
-                lastCommittedText = text;
                 if (onSubmit != null) {
                     onSubmit.accept(text);
                 }
+                lastCommittedText = safeText();
                 return true;
             }
             case KEY_ESCAPE -> {

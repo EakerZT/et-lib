@@ -32,7 +32,10 @@ public record SyncValueS2CPayload(int containerId, String key, byte[] data) impl
     public static void handleClient(SyncValueS2CPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             var player = context.player();
-            if (player.containerMenu instanceof ETMenu menu && menu.containerId == payload.containerId()) {
+            if (player != null
+                    && player.containerMenu instanceof ETMenu menu
+                    && menu.containerId == payload.containerId()
+                    && !menu.isSessionEnded()) {
                 menu.syncManager().receiveFromServer(payload.key(), payload.data());
             }
         });

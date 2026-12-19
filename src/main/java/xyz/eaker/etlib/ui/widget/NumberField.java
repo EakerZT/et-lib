@@ -1,10 +1,16 @@
 package xyz.eaker.etlib.ui.widget;
 
 import xyz.eaker.etlib.ui.core.IUIEvent;
+import xyz.eaker.etlib.ui.core.MathExpressionParser;
 import xyz.eaker.etlib.ui.core.State;
 import xyz.eaker.etlib.ui.sync.SyncValue;
 
+import java.math.BigDecimal;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 import java.util.function.LongConsumer;
@@ -12,11 +18,21 @@ import java.util.function.LongSupplier;
 
 /**
  * {@link TextField} specialized for {@code int}/{@code long} numeric values (optionally bound
- * directly to a {@link SyncValue}).
+ * directly to a {@link SyncValue}), with built-in GTNH-style math expression evaluation and unit
+ * shorthand suffixes enabled by default.
  *
- * <p>Preserves user draft text while focused so periodic server syncs do not overwrite in-progress
- * edits, validates/clamps to {@code [min, max]} on Enter or normal blur, restores the authoritative
- * value on Escape or invalid input, and supports Up/Down/wheel stepping.
+ * <p>Features:
+ * <ul>
+ *   <li>Arithmetic expressions ({@code +}, {@code -}, {@code *}, {@code /}, {@code %}, {@code ^},
+ *       parentheses, scientific notation {@code 1.5e6}, underscore grouping {@code 1_000}) with
+ *       full {@code long} precision and truncation toward zero.</li>
+ *   <li>Case-insensitive decimal unit suffixes by default: {@code k} (10³), {@code m} (10⁶),
+ *       {@code g} (10⁹), {@code t} (10¹²), {@code p} (10¹⁵), {@code x} (10¹⁸), plus per-field
+ *       custom unit extensions via {@link #unit(String, long)} (e.g. {@code s=64}, {@code b=1000}).</li>
+ *   <li>Preserves user draft text while focused so periodic server syncs do not overwrite in-progress
+ *       edits, validates/clamps to {@code [min, max]} on Enter or normal blur, restores the
+ *       authoritative value on Escape or invalid input, and supports Up/Down/wheel stepping.</li>
+ * </ul>
  */
 public class NumberField extends TextField {
 
@@ -31,6 +47,11 @@ public class NumberField extends TextField {
     private boolean wheelStep = true;
     private int invalidBorderColor = 0xFFFF5555;
 
+    private boolean expressionsEnabled = true;
+    private boolean unitsEnabled = true;
+    private Map<String, BigDecimal> customUnitTable;
+    private MathExpressionParser cachedParser = MathExpressionParser.DEFAULT;
+
     public NumberField(LongSupplier valueGetter, LongConsumer valueCommitter, long minValue, long maxValue) {
         super(State.of(Long.toString(Objects.requireNonNull(valueGetter, "valueGetter").getAsLong())));
         this.valueGetter = valueGetter;
@@ -39,7 +60,7 @@ public class NumberField extends TextField {
         this.maxValue = Math.max(minValue, maxValue);
 
         clearOnRightClick(false);
-        maxLength(24);
+        maxLength(64);
         validator(this::isEditableDraft);
         borderColor(() -> isCurrentDraftValidValue() ? null : invalidBorderColor);
         submitOnBlur(true);
@@ -118,6 +139,96 @@ public class NumberField extends TextField {
         return this;
     }
 
+    /**
+     * Enables or disables arithmetic operators ({@code + - * / % ^ ( )} and scientific notation).
+     * Enabled by default.
+     */
+    public NumberField expressions(boolean enabled) {
+        if (this.expressionsEnabled != enabled) {
+            this.expressionsEnabled = enabled;
+            rebuildParser();
+        }
+        return this;
+    }
+
+    public boolean expressionsEnabled() {
+        return expressionsEnabled;
+    }
+
+    /**
+     * Enables or disables unit shorthand suffixes ({@code k/m/g/t/p/x} plus any custom units added via
+     * {@link #unit(String, long)}). Enabled by default.
+     */
+    public NumberField units(boolean enabled) {
+        if (this.unitsEnabled != enabled) {
+            this.unitsEnabled = enabled;
+            rebuildParser();
+        }
+        return this;
+    }
+
+    public boolean unitsEnabled() {
+        return unitsEnabled;
+    }
+
+    /**
+     * Registers or overrides a case-insensitive unit suffix on this field (e.g. {@code .unit("s", 64)}
+     * for item stacks or {@code .unit("b", 1000)} for fluid buckets).
+     */
+    public NumberField unit(String symbol, long multiplier) {
+        return unit(symbol, BigDecimal.valueOf(multiplier));
+    }
+
+    /**
+     * Registers or overrides a case-insensitive unit suffix with an exact {@link BigDecimal} multiplier.
+     */
+    public NumberField unit(String symbol, BigDecimal multiplier) {
+        Objects.requireNonNull(multiplier, "multiplier");
+        ensureCustomUnitTable().put(symbol, multiplier);
+        this.unitsEnabled = true;
+        rebuildParser();
+        return this;
+    }
+
+    /**
+     * Removes a single unit suffix (case-insensitive) from this field's unit table.
+     */
+    public NumberField withoutUnit(String symbol) {
+        if (symbol != null) {
+            Map<String, BigDecimal> table = ensureCustomUnitTable();
+            String target = symbol.trim();
+            table.keySet().removeIf(k -> k.equalsIgnoreCase(target));
+            rebuildParser();
+        }
+        return this;
+    }
+
+    /**
+     * Removes all unit suffixes from this field (can be followed by {@link #unit(String, long)} to
+     * define an exclusively custom unit set).
+     */
+    public NumberField clearUnits() {
+        this.customUnitTable = new LinkedHashMap<>();
+        rebuildParser();
+        return this;
+    }
+
+    /**
+     * Returns the active {@link MathExpressionParser} configured for this field.
+     */
+    public MathExpressionParser parser() {
+        return cachedParser;
+    }
+
+    /**
+     * Evaluates the current text buffer, truncating toward zero and clamping to {@code [minValue, maxValue]},
+     * without mutating state or committing.
+     */
+    public OptionalLong evaluateDraft() {
+        Optional<BigDecimal> truncated = tryEvaluateTruncated(textState().peek());
+        return truncated.map(bd -> OptionalLong.of(clampToLong(bd))).orElseGet(OptionalLong::empty);
+    }
+
     public long minValue() {
         return minValue;
     }
@@ -135,6 +246,35 @@ public class NumberField extends TextField {
      */
     public void syncFromSource() {
         textState().set(Long.toString(clamp(valueGetter.getAsLong())));
+        moveCaretToEnd();
+    }
+
+    private Map<String, BigDecimal> ensureCustomUnitTable() {
+        if (this.customUnitTable == null) {
+            this.customUnitTable = new LinkedHashMap<>(MathExpressionParser.defaultUnits());
+        }
+        return this.customUnitTable;
+    }
+
+    private void rebuildParser() {
+        if (expressionsEnabled && unitsEnabled && customUnitTable == null) {
+            this.cachedParser = MathExpressionParser.DEFAULT;
+            return;
+        }
+        if (expressionsEnabled && !unitsEnabled) {
+            this.cachedParser = MathExpressionParser.NO_UNITS;
+            return;
+        }
+        MathExpressionParser.Builder builder = MathExpressionParser.builder()
+                .allowOperators(expressionsEnabled);
+        if (unitsEnabled) {
+            if (customUnitTable != null) {
+                builder.units(customUnitTable);
+            } else {
+                builder.defaultUnits();
+            }
+        }
+        this.cachedParser = builder.build();
     }
 
     private void bindSyncState(State<?> sourceState) {
@@ -153,58 +293,91 @@ public class NumberField extends TextField {
         if (s == null || s.isEmpty()) {
             return true;
         }
-        if (minValue < 0) {
-            return s.matches("-?\\d*");
+        if (!expressionsEnabled && !unitsEnabled) {
+            return minValue < 0 ? s.matches("-?\\d*") : s.matches("\\d*");
         }
-        return s.matches("\\d*");
+        MathExpressionParser active = this.cachedParser;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (!expressionsEnabled && minValue >= 0 && (c == '-' || c == '+')) {
+                return false;
+            }
+            if (!active.isAllowedDraftChar(c)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private Optional<BigDecimal> tryEvaluateTruncated(String s) {
+        if (s == null) {
+            return Optional.empty();
+        }
+        if (!expressionsEnabled && !unitsEnabled) {
+            String trimmed = s.trim();
+            if (trimmed.isEmpty() || "-".equals(trimmed) || !trimmed.matches("-?\\d+")) {
+                return Optional.empty();
+            }
+            try {
+                return Optional.of(new BigDecimal(trimmed));
+            } catch (NumberFormatException ex) {
+                return Optional.empty();
+            }
+        }
+        return cachedParser.evaluateTruncated(s);
     }
 
     private boolean isParsedInRange(String s) {
-        Long parsed = tryParse(s);
-        return parsed != null && parsed >= minValue && parsed <= maxValue;
+        Optional<BigDecimal> parsed = tryEvaluateTruncated(s);
+        if (parsed.isEmpty()) {
+            return false;
+        }
+        BigDecimal v = parsed.get();
+        return v.compareTo(BigDecimal.valueOf(minValue)) >= 0
+                && v.compareTo(BigDecimal.valueOf(maxValue)) <= 0;
     }
 
     private boolean isCurrentDraftValidValue() {
         return isParsedInRange(textState().peek());
     }
 
-    private static Long tryParse(String s) {
-        if (s == null || s.isEmpty() || "-".equals(s)) {
-            return null;
-        }
-        try {
-            return Long.parseLong(s);
-        } catch (NumberFormatException e) {
-            return null;
-        }
-    }
-
     private long clamp(long value) {
         return Math.max(minValue, Math.min(maxValue, value));
     }
 
+    private long clampToLong(BigDecimal truncated) {
+        BigDecimal minBd = BigDecimal.valueOf(minValue);
+        if (truncated.compareTo(minBd) <= 0) {
+            return minValue;
+        }
+        BigDecimal maxBd = BigDecimal.valueOf(maxValue);
+        if (truncated.compareTo(maxBd) >= 0) {
+            return maxValue;
+        }
+        return truncated.longValueExact();
+    }
+
     private void commitDraft(String raw) {
-        Long parsed = tryParse(raw);
-        if (parsed == null) {
+        Optional<BigDecimal> parsed = tryEvaluateTruncated(raw);
+        if (parsed.isEmpty()) {
             syncFromSource();
             return;
         }
-        long clamped = clamp(parsed);
+        long clamped = clampToLong(parsed.get());
         textState().set(Long.toString(clamped));
+        moveCaretToEnd();
         valueCommitter.accept(clamped);
     }
 
     private void adjustByStep(int direction, boolean shiftDown) {
-        long delta = step * (shiftDown ? 10L : 1L) * direction;
-        Long current = tryParse(textState().peek());
-        long base = current != null ? current : valueGetter.getAsLong();
-        long next;
-        try {
-            next = clamp(Math.addExact(base, delta));
-        } catch (ArithmeticException overflow) {
-            next = delta > 0 ? maxValue : minValue;
-        }
+        BigDecimal delta = BigDecimal.valueOf(step)
+                .multiply(BigDecimal.valueOf((shiftDown ? 10L : 1L) * direction));
+        BigDecimal base = tryEvaluateTruncated(textState().peek())
+                .orElseGet(() -> BigDecimal.valueOf(valueGetter.getAsLong()));
+        long next = clampToLong(base.add(delta));
         textState().set(Long.toString(next));
+        moveCaretToEnd();
+        markCurrentTextCommitted();
         valueCommitter.accept(next);
     }
 
@@ -226,5 +399,9 @@ public class NumberField extends TextField {
             }
         }
         super.onEvent(event);
+        if (event instanceof IUIEvent.FocusLost lost
+                && (!isSubmitOnBlur() || lost.reason() == IUIEvent.FocusLostReason.DISPOSE)) {
+            syncFromSource();
+        }
     }
 }

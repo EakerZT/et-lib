@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 
 import java.util.Objects;
 import xyz.eaker.etlib.neoforge.ETLibMod;
+import xyz.eaker.etlib.ui.neoforge.ETDynamicMenu;
 
 /**
  * Built-in {@link ETUIFactory} for {@link BlockEntity} instances implementing
@@ -138,6 +139,70 @@ public final class ETBlockEntityUIFactory extends ETUIFactory<ETPosUIData> {
     public boolean open(Player player, BlockEntity blockEntity, Direction side, CompoundTag extra) {
         if (player instanceof ServerPlayer serverPlayer) {
             open(serverPlayer, blockEntity, side, extra);
+            return true;
+        }
+        return false;
+    }
+
+    // --- Custom dynamic menu overloads (Identifier / ETMenuHandle) ---
+
+    public void open(Identifier menuId, ServerPlayer player, BlockPos pos) {
+        open(menuId, player, pos, null, null);
+    }
+
+    public boolean open(Identifier menuId, Player player, BlockPos pos) {
+        return open(menuId, player, pos, null, null);
+    }
+
+    public void open(Identifier menuId, ServerPlayer player, BlockPos pos, Direction side, CompoundTag extra) {
+        Objects.requireNonNull(menuId, "menuId");
+        Objects.requireNonNull(player, "player");
+        Objects.requireNonNull(pos, "pos");
+        open(menuId, player, new ETPosUIData(player, pos, side, extra));
+    }
+
+    public boolean open(Identifier menuId, Player player, BlockPos pos, Direction side, CompoundTag extra) {
+        Objects.requireNonNull(menuId, "menuId");
+        Objects.requireNonNull(pos, "pos");
+        if (player instanceof ServerPlayer serverPlayer) {
+            open(menuId, serverPlayer, pos, side, extra);
+            return true;
+        }
+        return false;
+    }
+
+    public <M extends ETDynamicMenu> void open(ETMenuHandle<M> menuHandle, ServerPlayer player, BlockPos pos) {
+        open(menuHandle, player, pos, null, null);
+    }
+
+    public <M extends ETDynamicMenu> boolean open(ETMenuHandle<M> menuHandle, Player player, BlockPos pos) {
+        return open(menuHandle, player, pos, null, null);
+    }
+
+    public <M extends ETDynamicMenu> void open(
+            ETMenuHandle<M> menuHandle,
+            ServerPlayer player,
+            BlockPos pos,
+            Direction side,
+            CompoundTag extra
+    ) {
+        Objects.requireNonNull(menuHandle, "menuHandle");
+        Objects.requireNonNull(player, "player");
+        Objects.requireNonNull(pos, "pos");
+        open(menuHandle, player, new ETPosUIData(player, pos, side, extra));
+    }
+
+    public <M extends ETDynamicMenu> boolean open(
+            ETMenuHandle<M> menuHandle,
+            Player player,
+            BlockPos pos,
+            Direction side,
+            CompoundTag extra
+    ) {
+        Objects.requireNonNull(menuHandle, "menuHandle");
+        Objects.requireNonNull(pos, "pos");
+        if (player instanceof ServerPlayer serverPlayer) {
+            open(menuHandle, serverPlayer, pos, side, extra);
             return true;
         }
         return false;

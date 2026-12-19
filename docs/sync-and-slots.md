@@ -200,7 +200,8 @@ Shift-click 规则：
 | `ctx.canTakeForPickAll(pred)` | `addPickAllPredicate(...)` | 控制原版双击收集（`canTakeItemForPickAll`）。采用严格 **AND 语义**：`super`、`ETSlot.isAllowPickAll()` 与所有谓词全部为 `true` 才允许收集。 |
 | `ctx.onQuickMove(handler)` | `addQuickMoveHandler(...)` | 拦截 `quickMoveStack(player, slotIndex)`。返回 **`null`** 表示未接管（交回后续处理器或默认 `SlotGroup` 路由）；返回**非 `null`**（含 `ItemStack.EMPTY`）表示已接管并直接返回给原版；异常直接上抛不回退。 |
 | `ctx.onBroadcastChanges(fn)` | `addBroadcastListener(...)` | 在 `broadcastChanges()` 开头执行，顺序固定为：**业务回调 → 原版槽位同步（`super.broadcastChanges`） → `SyncManager` 同步**，本轮更新的合成预览与槽位结果同一 tick 下发。 |
-| `ctx.onClose(player -> ...)`<br>`ctx.onClose(() -> ...)` | `addCloseListener(...)` | 仅在真正的 `ETMenu.removed(Player)` 时触发一次（幂等、逐个异常隔离且不阻止 `super.removed`），不受客户端缩放或临时打开 JIV 配方页影响。 |
+| `ctx.onClose(player -> ...)`<br>`ctx.onClose(() -> ...)` | `addCloseListener(...)` | 在 `ETMenu.removed(Player)` 首次被调用时触发一次（保留 0.3 兼容语义；注意客户端临时切换到 JIV 等配方查看器屏幕时 `AbstractContainerScreen.removed()` 也会触发此回调）。 |
+| `ctx.onSessionEnd(player -> ...)`<br>`ctx.onSessionEnd(() -> ...)` | `addSessionEndListener(...)` | 在**菜单容器会话真正终止**时触发且最多执行一次（关闭容器、切换到另一容器、服务端方块失效关闭、客户端断线/离开世界）。客户端临时切入 JIV 查看器再返回**不会**触发，推荐用于会话级资源与订阅释放。 |
 
 ```java
 // 在 IETUIHolder.buildUI(ctx) 中使用示例：
@@ -225,6 +226,28 @@ ctx.onQuickMove((menu, player, index) -> {
 if (!ctx.isClient()) {
     var session = openNetworkSession(ctx.player());
     ctx.onBroadcastChanges(session::flushDelta);
-    ctx.onClose(player -> session.close());
+    ctx.onSessionEnd(player -> session.close());
 }
 ```
+
+### 3.1 在 `ETUIContext` 与 `ETMenu` 之间共享本端实例数据（`ETMenuKey<T>`）
+
+当可选第三方集成（如配方查看器的配方转移处理器）需要在运行时识别“当前打开的菜单实例属于哪种具体机器、支持什么能力”，而你又不希望维护容易泄漏或提前失效的全局会话映射表时，可使用类型安全的 `ETMenuKey<T>` 在 `buildUI(ctx)` 期间向当前菜单实例挂载本端业务对象：
+
+```java
+// 1. 定义类型安全的数据键（不支持基本数据类型 Class，请使用接口、业务类或包装类型）
+public static final ETMenuKey<IRecipeTransfer> TRANSFER_KEY =
+        ETMenuKey.create(Identifier.fromNamespaceAndPath("mymod", "recipe_transfer"), IRecipeTransfer.class);
+
+// 2. 在设备的 buildUI(ctx) 中挂载本端实例（服务端与客户端各自独立挂载，不自动网络同步）
+var transfer = new MachineRecipeTransfer(ctx, this);
+ctx.set(TRANSFER_KEY, transfer);
+ctx.onSessionEnd(transfer::dispose);
+
+// 3. 第三方集成从运行时菜单实例安全读取（未挂载时返回 Optional.empty()）
+Optional<IRecipeTransfer> transferOpt = menu.get(TRANSFER_KEY);
+```
+
+- 每个 `ETMenu` 实例独立持有数据，不同设备、不同玩家的会话天然隔离。
+- 同一菜单实例上重复绑定同一 `ETMenuKey`（或相同 `Identifier`）会抛出 `IllegalStateException`；类型不匹配会抛出 `IllegalArgumentException`。
+- 使用未关联菜单的旧版无菜单 `ETUIContext` 构造器时，`ctx.get(key)` 安全返回 `Optional.empty()`，`ctx.set(key, val)` 会明确抛出 `IllegalStateException` 以防数据静默丢失（无头单元测试可使用 `ETUIContext.createStandaloneDataAccess()`）。

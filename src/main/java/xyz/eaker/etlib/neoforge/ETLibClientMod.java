@@ -1,18 +1,24 @@
 package xyz.eaker.etlib.neoforge;
 
+import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import xyz.eaker.etlib.api.ui.ETClientOverlayManager;
+import xyz.eaker.etlib.api.ui.ETMenuHandle;
+import xyz.eaker.etlib.api.ui.ETMenus;
 import xyz.eaker.etlib.api.ui.ETThemeManager;
+import xyz.eaker.etlib.ui.neoforge.ETClientMenuSessionTracker;
 import xyz.eaker.etlib.ui.neoforge.ETDynamicScreen;
 
 /**
  * Client-only mod entrypoint registering the theme reload listener, global overlay host,
- * and the built-in {@link ETDynamicScreen} for {@link ETLibMod#DYNAMIC_MENU}.
+ * client menu-session lifecycle listeners, and {@link ETDynamicScreen} bindings.
  */
 @Mod(value = ETLibMod.MOD_ID, dist = Dist.CLIENT)
 public class ETLibClientMod {
@@ -21,6 +27,9 @@ public class ETLibClientMod {
         modBus.addListener(this::onAddReloadListeners);
         modBus.addListener(this::onRegisterMenuScreens);
         ETClientOverlayManager.registerEvents(NeoForge.EVENT_BUS);
+        NeoForge.EVENT_BUS.addListener(this::onClientTickPost);
+        NeoForge.EVENT_BUS.addListener(this::onClientLoggingOut);
+        NeoForge.EVENT_BUS.addListener(this::onClientPlayerClone);
     }
 
     private void onAddReloadListeners(AddClientReloadListenersEvent event) {
@@ -28,6 +37,25 @@ public class ETLibClientMod {
     }
 
     private void onRegisterMenuScreens(RegisterMenuScreensEvent event) {
-        event.register(ETLibMod.DYNAMIC_MENU.get(), ETDynamicScreen::new);
+        ETMenus.forEachScreenBindableMenu(handle -> registerDynamicScreen(event, handle));
+    }
+
+    private static <M extends xyz.eaker.etlib.ui.neoforge.ETDynamicMenu> void registerDynamicScreen(
+            RegisterMenuScreensEvent event,
+            ETMenuHandle<M> handle
+    ) {
+        event.<M, ETDynamicScreen<M>>register(handle.get(), ETDynamicScreen::new);
+    }
+
+    private void onClientTickPost(ClientTickEvent.Post event) {
+        ETClientMenuSessionTracker.sweepActiveSessions(Minecraft.getInstance().player);
+    }
+
+    private void onClientLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        ETClientMenuSessionTracker.endAllSessions();
+    }
+
+    private void onClientPlayerClone(ClientPlayerNetworkEvent.Clone event) {
+        ETClientMenuSessionTracker.sweepActiveSessions(event.getNewPlayer());
     }
 }

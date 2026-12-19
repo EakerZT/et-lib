@@ -42,7 +42,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'io.github.eakerzt:etlib-26.1.2-neoforge:0.2'
+    implementation 'io.github.eakerzt:etlib-26.1.2-neoforge:0.4.1'
 }
 ```
 
@@ -71,7 +71,7 @@ dependencies {
 - `xyz.eaker.etlib.api`：`ETValueRegistry`、`IETValueTransformer`（统一类型注册与 UI `ISyncCodec` 桥接）
 - `xyz.eaker.etlib.api.manager`：`ETManagedBlockEntity`、`ETManagedSavedData`、`ETManagedHolder`、`IETManaged`、`ETSyncMode` 及 `annotation`（`@AutoPersist`、`@AutoSync`、`@AutoRerender`、`@OnClientFieldChange`）
 - `xyz.eaker.etlib.api.search`：`ETSearch`、`ETSearchRegistry`、`IETSearchProvider`、`IETSearchStorage`、`IETSearchStorageBuilder`、`IETSearchStorageBuilderFactory`、`IETSearchStorageFactory`
-- `xyz.eaker.etlib.api.ui`：`ETUI`（纯 Java 静态 DSL）、`ETMenu`、`ETContainerScreen`、`ETScreen`、`ETSlot`、`ETUIContext`、`ETUIFactory`、`ETBlockEntityUIFactory`、`ETPosUIData`、`ETUIManager`、`ETThemeManager`、`ETClientOverlayManager`、`IETUIHolder`、`IETUIBaseHolder`、`IETUIScreen`
+- `xyz.eaker.etlib.api.ui`：`ETUI`（纯 Java 静态 DSL）、`ETMenu`、`ETMenus`、`ETMenuHandle`、`ETMenuKey`、`ETContainerScreen`、`ETScreen`、`ETSlot`、`ETUIContext`、`ETUIFactory`、`ETBlockEntityUIFactory`、`ETPosUIData`、`ETUIManager`、`ETThemeManager`、`ETClientOverlayManager`、`IETUIHolder`、`IETUIBaseHolder`、`IETUIScreen`
 - `xyz.eaker.etlib.neoforge`：`ETLibMod`、`ETLibClientMod`
 - `xyz.eaker.etlib.manager`：AutoManage 类扫描缓存（`ETManagedClassData`）、内置值转换器（`transformer/*`）与区块合并批同步器（`network/*`）
 - `xyz.eaker.etlib.search`：默认搜索提供者（`ETDefaultSearchProvider`）与 JEI 1~3-gram 倒排子串索引（`BakedSubstringIndex` / `BakedSubstringIndexBuilder` / `BakedSubstringIndexSearchStorage`）

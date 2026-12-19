@@ -26,7 +26,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'io.github.eakerzt:etlib-26.1.2-neoforge:0.2'
+    implementation 'io.github.eakerzt:etlib-26.1.2-neoforge:0.4.1'
 }
 ```
 
@@ -36,7 +36,7 @@ dependencies {
 [[dependencies."your_mod_id"]]
 modId = "etlib"
 type = "required"
-versionRange = "[0.2,)"
+versionRange = "[0.4.1,)"
 ordering = "NONE"
 side = "BOTH"
 ```
@@ -174,6 +174,32 @@ public final class MachineUIFactory extends ETUIFactory<ETPosUIData> {
 // 在模组初始化时（双端）注册一次即可：
 ETUIManager.registerFactory(MachineUIFactory.INSTANCE);
 ```
+
+### 2.4 注册模组专属动态菜单类（隔离第三方按 Java 类注册的集成冲突）
+
+当多个模组均使用 `etlib` 动态菜单，且同时接入按 **具体菜单 Java 类（`Menu.getClass()`）** 建立单值索引的第三方组件（例如配方查看器 JIV 的配方转移注册表）时，共用默认 `ETDynamicMenu.class` 会导致后注册的模组覆盖先注册的模组。
+
+此时你的模组只需注册**一个**专属 `ETDynamicMenu` 子类，模组内所有机器继续共用该菜单类和 `IETUIHolder.buildUI(ctx)` 构建流程，`etlib` 会在客户端自动为其绑定 `ETDynamicScreen`（公共注册路径不加载任何客户端类）：
+
+```java
+// 1. 定义专属动态菜单子类（仅需转发 Init，UI 构建会在子类构造完成后由框架统一执行一次）
+public final class MyModMachineMenu extends ETDynamicMenu {
+    public MyModMachineMenu(Init init) {
+        super(init);
+    }
+}
+
+// 2. 在模组主类构造器中注册到本模组事件总线（服务端与客户端通用）
+public static final ETMenuHandle<MyModMachineMenu> MACHINE_MENU =
+        ETMenus.register(modBus, Identifier.fromNamespaceAndPath("mymod", "machine"), MyModMachineMenu::new);
+
+// 3. 打开界面时指定菜单句柄（或菜单注册 ID），工厂与数据协议保持不变
+ETBlockEntityUIFactory.INSTANCE.open(MACHINE_MENU, player, pos);
+// 或搭配自定义工厂：
+// ETUIManager.open(MACHINE_MENU, MachineUIFactory.INSTANCE, player, data);
+```
+
+> **提示**：菜单注册 ID（如 `mymod:machine`，决定 `MenuType`、具体菜单子类与屏幕绑定）与 `factory.id()`（决定定位数据编解码与 `Holder` 解析）彼此独立，不可混用。
 
 ---
 

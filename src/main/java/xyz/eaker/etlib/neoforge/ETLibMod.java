@@ -10,6 +10,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import xyz.eaker.etlib.api.ui.ETMenus;
 import xyz.eaker.etlib.manager.network.ChunkSyncBatchS2CPayload;
 import xyz.eaker.etlib.manager.network.ETChunkSyncBatcher;
 import xyz.eaker.etlib.ui.neoforge.ETDynamicMenu;
@@ -25,7 +26,7 @@ public class ETLibMod {
             DeferredRegister.create(Registries.MENU, MOD_ID);
 
     public static final DeferredHolder<MenuType<?>, MenuType<ETDynamicMenu>> DYNAMIC_MENU =
-            MENUS.register("dynamic_ui", () -> IMenuTypeExtension.create(ETDynamicMenu::fromNetwork));
+            MENUS.register("dynamic_ui", ETMenus::createAndBindDefaultMenuType);
 
     public ETLibMod(IEventBus modBus) {
         MENUS.register(modBus);

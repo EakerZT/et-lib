@@ -5,7 +5,7 @@
 
 ## 1. Coordinates & Setup
 - Maven repo: `https://maven.eaker.xyz/releases`
-- Artifact: `io.github.eakerzt:etlib-26.1.2-neoforge:0.2`
+- Artifact: `io.github.eakerzt:etlib-26.1.2-neoforge:0.4.1`
 - Mod ID: `etlib` (auto-registers UI S2C/C2S payloads, AutoManage `ChunkSyncBatchS2CPayload` + `ServerTickEvent.Post` batcher, `ETThemeManager`, and `ETClientOverlayManager` — do NOT register them manually).
 - Base package: `xyz.eaker.etlib` (downstream mods primarily import from `xyz.eaker.etlib.api.*` and `xyz.eaker.etlib.ui.*`).
 
@@ -19,8 +19,10 @@
 2. **Unified Type Registration (`ETValueRegistry`)**:
    - Register custom types once via `ETValueRegistry.registerCodec(Cls.class, CODEC [, STREAM_CODEC])`, `registerRegistry(Cls.class, REGISTRY)`, `register(Cls.class, transformer)`, or `registerGeneric(...)`.
    - Reuse in UI container sync via `ctx.syncCodec(Cls.class [, fallback])` or `ETValueRegistry.toSyncCodec(Cls.class, registries [, fallback])` (replaces old `NeoForgeSyncCodecs`).
-3. **Dynamic Container UI (`IETUIHolder`) or Custom `ETMenu` + `ETContainerScreen<T>`**:
+3. **Dynamic Container UI (`IETUIHolder`), Custom Mod Dynamic Menu (`ETMenus`), or Custom `ETMenu` + `ETContainerScreen<T>`**:
    - Zero-boilerplate: implement `IETUIHolder` on your `BlockEntity` (`UIElement buildUI(ETUIContext<ETPosUIData> ctx)`) and open via `ETBlockEntityUIFactory.INSTANCE.open(player, pos)`.
+   - Per-mod concrete dynamic menu subclass (prevents class-keyed recipe viewer handler collisions across mods): subclass `ETDynamicMenu` (`public MyModMenu(Init init) { super(init); }`), register once via `ETMenus.register(modBus, id("machine"), MyModMenu::new)` (auto-binds `ETDynamicScreen` on client without loading client classes on server), and open via `ETUIManager.open(MACHINE_MENU, factory, player, data)` or `ETBlockEntityUIFactory.INSTANCE.open(MACHINE_MENU, player, pos)`.
+   - Per-instance local capabilities: mount local objects via `ctx.set(ETMenuKey, obj)` in `buildUI(ctx)`, read via `menu.get(ETMenuKey)` (`Optional<T>`), and release session resources via `ctx.onSessionEnd(...)` (survives temporary recipe viewer screen switches unlike `onClose`).
    - Standalone client UI (no inventory): extend `ETScreen` and implement `buildUI()`.
    - Use static DSL **`ETUI.*`** (`xyz.eaker.etlib.api.ui.ETUI`).
 4. **Never mutate `AbstractContainerMenu.slots` or hardcode `ETSlot` x/y**:
@@ -105,14 +107,14 @@ public class GrinderBlockEntity extends ETManagedBlockEntity implements IETUIHol
   - **Widgets**: `ETUI.label`, `ETUI.richLabel`, `ETUI.button`, `ETUI.richButton`, `ETUI.iconButton`, `ETUI.textField`, `ETUI.intField`, `ETUI.longField`, `ETUI.inlineEditableLabel`, `ETUI.progressBar`, `ETUI.solidProgressBar`, `ETUI.scrollBar`, `ETUI.scrollBarEar`, `ETUI.leftScrollBarEar`, `ETUI.leftEar`, `ETUI.checkbox`, `ETUI.slider`, `ETUI.intSlider`, `ETUI.rangeSlider`, `ETUI.intRangeSlider`, `ETUI.dropdown`, `ETUI.colorPicker`, `ETUI.tabContent`, `ETUI.displayPanel`, `ETUI.collapsiblePanel`, `ETUI.dialog`, `ETUI.choicePopover`, `ETUI.virtualScrollList`, `ETUI.pagedGrid`, `ETUI.canvas`
   - **Slots**: `ETUI.slot(key [, group])`, `ETUI.slot(idx [, group])`, `ETUI.playerInventory()`, `ETUI.fluidSlot(fluidSup, amtSup, capSup)`, `ETUI.ghostItemSlot(sampleSup, onSet)`, `ETUI.ghostFluidSlot(fluidSup, onSet)`, `ETUI.virtualStorageSlot(keySup, countSup)`
 - **Hosts & Containers**:
-  - `ETMenu`, `ETContainerScreen<T>`, `ETScreen`, `ETSlot` (`canPlace`, `canTake`, `maxSize`, `onTake`, `onChange`, `allowPickAll`, `rebind`/`unbind`, `activeWhen`/`andActiveWhen`)
-  - `ETUIContext<D>`: `data()`, `player()`, `registries()`, `syncCodec(cls [, fallback])`, `ghostItemSlot(...)`, `ghostFluidSlot(...)`, `syncValue(...)`, `syncAction(...)`, `tabScope(...)`, `scrollableSlotGrid(...)`, `onSlotClick`, `canTakeForPickAll`, `onQuickMove`, `onBroadcastChanges`, `onClose`, `theme(UITheme)`
-  - `ETUIManager`, `ETUIFactory<D>`, `ETBlockEntityUIFactory.INSTANCE.open(player, pos/be [, side] [, extra])`, `ETPosUIData`
+  - `ETMenu` (`get/set/has(ETMenuKey)`, `addSessionEndListener`, `isSessionEnded`), `ETMenus.register(modBus, id, ctor)`, `ETMenuHandle<M>`, `ETMenuKey.create(id, cls)`, `ETContainerScreen<T>`, `ETScreen`, `ETSlot` (`canPlace`, `canTake`, `maxSize`, `onTake`, `onChange`, `allowPickAll`, `rebind`/`unbind`, `activeWhen`/`andActiveWhen`)
+  - `ETUIContext<D>`: `data()`, `player()`, `registries()`, `syncCodec(cls [, fallback])`, `ghostItemSlot(...)`, `ghostFluidSlot(...)`, `syncValue(...)`, `syncAction(...)`, `tabScope(...)`, `scrollableSlotGrid(...)`, `set/get/has(ETMenuKey)`, `onSlotClick`, `canTakeForPickAll`, `onQuickMove`, `onBroadcastChanges`, `onClose`, `onSessionEnd`, `theme(UITheme)`
+  - `ETUIManager` (`open([menuId|menuHandle,] factory, player, data)`), `ETUIFactory<D>`, `ETBlockEntityUIFactory.INSTANCE.open([menuId|menuHandle,] player, pos/be [, side] [, extra])`, `ETPosUIData`
   - `IETUIHolder`, `IETUIBaseHolder<D>`, `IETUIScreen`, `GuiGraphicsCanvas`
   - `ETClientOverlayManager.INSTANCE.registerOverlay(ctx -> UIElement)` + static `hostOccupiedRects(Screen)` / `hoveredHostResource(Screen)` / `hostGhostDropTargets(Screen)`
   - `ETThemeManager`: reloads `assets/<namespace>/et_themes/<id>.json` on `F3+T`
 
 ### `xyz.eaker.etlib.ui.{core,layout,render,sync,widget}`
-- `ui.core`: `State<T>`, `Computed<T>`, `ObservableList<T>`, `Reactive`, `UIElement`, `UIRoot`, `Align`, `Insets`, `Rect`, `Size`, `Constraints`, `OverlayLayer`, `PopoverPlacement`, `IUIEvent`, `IGhostDropTarget`, `IResourceHoverable`, `DragSession`
+- `ui.core`: `State<T>`, `Computed<T>`, `ObservableList<T>`, `Reactive`, `UIElement`, `UIRoot`, `Align`, `Insets`, `Rect`, `Size`, `Constraints`, `OverlayLayer`, `PopoverPlacement`, `IUIEvent`, `IGhostDropTarget`, `IResourceHoverable`, `DragSession`, `MathExpressionParser`
 - `ui.sync`: `ISyncCodec` (`INT`, `LONG`, `FLOAT`, `DOUBLE`, `BOOLEAN`, `STRING`, `STRING_LIST`, `UNIT`, `enumCodec`), `SyncManager`, `SyncValue`, `SyncAction`, `SlotGroup`, `SyncedTabScope`, `SyncedRowWindow`
 - `ui.render`: `UITheme` (`VANILLA`, `DARK`, `ENDLESS_TECH`, default texture namespace `"etlib:textures/gui/theme/"`), `ThemeSlot`, `TextureSpec`, `IDrawable`, `IUICanvas`

@@ -82,10 +82,27 @@ public abstract class ETUIFactory<D> {
     }
 
     /**
-     * Opens the dynamic UI on the server for {@code player}.
+     * Opens the dynamic UI on the server for {@code player} using ETLib's default
+     * {@code etlib:dynamic_ui} menu.
      */
     public void open(ServerPlayer player, D data) {
         ETUIManager.open(this, player, data);
+    }
+
+    /**
+     * Opens the dynamic UI on the server for {@code player} using the custom dynamic menu
+     * registered under {@code menuId}.
+     */
+    public void open(Identifier menuId, ServerPlayer player, D data) {
+        ETUIManager.open(menuId, this, player, data);
+    }
+
+    /**
+     * Opens the dynamic UI on the server for {@code player} using the custom dynamic menu
+     * referenced by {@code menuHandle}.
+     */
+    public <M extends ETDynamicMenu> void open(ETMenuHandle<M> menuHandle, ServerPlayer player, D data) {
+        ETUIManager.open(menuHandle, this, player, data);
     }
 
     /**
@@ -95,10 +112,22 @@ public abstract class ETUIFactory<D> {
      * @return {@code true} if opened on the server, {@code false} on the client
      */
     public boolean open(Player player, D data) {
-        if (player instanceof ServerPlayer serverPlayer) {
-            open(serverPlayer, data);
-            return true;
-        }
-        return false;
+        return ETUIManager.open(this, player, data);
+    }
+
+    /**
+     * Convenience overload safe to call on either logical side using {@code menuId}:
+     * opens on the server and safely no-ops on the client.
+     */
+    public boolean open(Identifier menuId, Player player, D data) {
+        return ETUIManager.open(menuId, this, player, data);
+    }
+
+    /**
+     * Convenience overload safe to call on either logical side using {@code menuHandle}:
+     * opens on the server and safely no-ops on the client.
+     */
+    public <M extends ETDynamicMenu> boolean open(ETMenuHandle<M> menuHandle, Player player, D data) {
+        return ETUIManager.open(menuHandle, this, player, data);
     }
 }
