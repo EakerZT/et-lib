@@ -23,6 +23,14 @@ public interface IDrawable {
         return (canvas, r) -> canvas.drawSlotBackground(r.x(), r.y(), r.width(), r.height());
     }
 
+    static IDrawable insetPanel() {
+        return insetPanel(0);
+    }
+
+    static IDrawable insetPanel(int fillColor) {
+        return (canvas, r) -> canvas.drawInsetPanel(r.x(), r.y(), r.width(), r.height(), fillColor);
+    }
+
     static IDrawable texture(TextureSpec spec) {
         return texture(spec, 0xFFFFFFFF);
     }

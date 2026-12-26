@@ -19,7 +19,9 @@ import xyz.eaker.etlib.ui.core.UIRoot;
 import xyz.eaker.etlib.ui.widget.SlotWidget;
 import xyz.eaker.etlib.ui.widget.WindowFrame;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -33,6 +35,7 @@ import java.util.Set;
 public abstract class ETContainerScreen<T extends ETMenu> extends AbstractContainerScreen<T> implements IETUIScreen {
 
     protected UIRoot uiRoot;
+    private final Map<Slot, SlotWidget> boundSlotWidgets = new HashMap<>();
 
     protected ETContainerScreen(T menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
@@ -106,6 +109,7 @@ public abstract class ETContainerScreen<T extends ETMenu> extends AbstractContai
         syncWindowFrameOrigin();
 
         Set<ETSlot> visibleSlots = new HashSet<>();
+        boundSlotWidgets.clear();
         collectAndSyncSlotWidgets(uiRoot.baseContent(), visibleSlots);
         for (OverlayLayer layer : OverlayLayer.values()) {
             for (OverlayEntry entry : uiRoot.overlays().entries(layer)) {
@@ -133,6 +137,7 @@ public abstract class ETContainerScreen<T extends ETMenu> extends AbstractContai
                     slot.setPosition(r.x() - this.leftPos + 1, r.y() - this.topPos + 1);
                     slot.setClientLayoutActive(true);
                     visibleSlots.add(slot);
+                    boundSlotWidgets.put(slot, widget);
                 } else {
                     slot.setClientLayoutActive(false);
                     slot.moveOffscreen();
@@ -153,6 +158,20 @@ public abstract class ETContainerScreen<T extends ETMenu> extends AbstractContai
             return etSlot;
         }
         return null;
+    }
+
+    @Override
+    protected void extractSlot(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY) {
+        if (uiRoot != null && slot.hasItem()) {
+            SlotWidget widget = boundSlotWidgets.get(slot);
+            if (widget != null && widget.customItemRenderer() != null) {
+                var canvas = new GuiGraphicsCanvas(graphics, this.font, uiRoot.theme());
+                if (widget.customItemRenderer().render(canvas, new Rect(slot.x, slot.y, 16, 16), slot.getItem())) {
+                    return;
+                }
+            }
+        }
+        super.extractSlot(graphics, slot, mouseX, mouseY);
     }
 
     @Override

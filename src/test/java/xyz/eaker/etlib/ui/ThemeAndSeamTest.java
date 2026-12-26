@@ -425,7 +425,8 @@ class ThemeAndSeamTest {
         root.layoutIfNeeded();
 
         Rect panel = window.mainPanelRect();
-        assertEquals(18 + 2 * 2, leftEar.globalRect().width());
+        assertEquals(18 + 2, leftEar.globalRect().width());
+        assertEquals(20 + 2 * 2, leftEar.globalRect().height());
         assertEquals(panel.x() - leftEar.globalRect().width() + 1, leftEar.globalRect().x());
 
         List<DrawCall> calls = new ArrayList<>();

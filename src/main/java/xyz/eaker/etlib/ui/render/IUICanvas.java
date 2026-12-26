@@ -205,6 +205,44 @@ public interface IUICanvas {
     }
 
     /**
+     * Draws a recessed 1px beveled inset frame using the active theme's {@code slotDark} / {@code slotLight}
+     * colors. When {@code fillColor} has zero alpha (e.g. {@code 0}), the interior stays transparent.
+     */
+    default void drawInsetPanel(int x, int y, int width, int height, int fillColor) {
+        UITheme t = theme();
+        drawInsetPanel(x, y, width, height, fillColor, t.slotDark(), t.slotLight(), 1);
+    }
+
+    /**
+     * Draws a recessed beveled inset frame with configurable border width, border colors, and optional fill color.
+     */
+    default void drawInsetPanel(
+            int x, int y, int width, int height,
+            int fillColor, int darkColor, int lightColor, int borderWidth
+    ) {
+        if (width <= 0 || height <= 0) return;
+        int bw = Math.max(0, Math.min(borderWidth, Math.min(width, height) / 2));
+        if ((fillColor >>> 24) != 0) {
+            int iw = width - bw * 2;
+            int ih = height - bw * 2;
+            if (iw > 0 && ih > 0) {
+                fillRect(x + bw, y + bw, iw, ih, fillColor);
+            }
+        }
+        for (int i = 0; i < bw; i++) {
+            int bx = x + i;
+            int by = y + i;
+            int cw = width - i * 2;
+            int ch = height - i * 2;
+            if (cw <= 1 || ch <= 1) break;
+            fillRect(bx, by, cw - 1, 1, darkColor);
+            fillRect(bx, by, 1, ch - 1, darkColor);
+            fillRect(bx + 1, by + ch - 1, cw - 1, 1, lightColor);
+            fillRect(bx + cw - 1, by + 1, 1, ch - 1, lightColor);
+        }
+    }
+
+    /**
      * Draws an L-shaped inner corner junction patch (sized by {@link UITheme#innerCornerSize()})
      * where an ear/tab meets the main panel edge. No-op when {@code innerCornerSize <= 0}.
      */

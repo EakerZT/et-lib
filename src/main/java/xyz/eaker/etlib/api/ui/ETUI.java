@@ -35,6 +35,7 @@ import xyz.eaker.etlib.ui.widget.GhostFluidSlot;
 import xyz.eaker.etlib.ui.widget.GhostItemSlot;
 import xyz.eaker.etlib.ui.widget.IconButton;
 import xyz.eaker.etlib.ui.widget.InlineEditableLabel;
+import xyz.eaker.etlib.ui.widget.InsetPanel;
 import xyz.eaker.etlib.ui.widget.Label;
 import xyz.eaker.etlib.ui.widget.NumberField;
 import xyz.eaker.etlib.ui.widget.PagedGrid;
@@ -447,6 +448,30 @@ public final class ETUI {
         return new DisplayPanel(scrollable);
     }
 
+    public static InsetPanel insetPanel(UIElement... children) {
+        return new InsetPanel(children);
+    }
+
+    public static InsetPanel insetPanel(Collection<? extends UIElement> children) {
+        InsetPanel panel = new InsetPanel();
+        panel.addChildren(children);
+        return panel;
+    }
+
+    public static InsetPanel insetPanel(Consumer<InsetPanel> config, UIElement... children) {
+        InsetPanel panel = new InsetPanel();
+        config.accept(panel);
+        panel.addChildren(children);
+        return panel;
+    }
+
+    public static InsetPanel insetPanel(Consumer<InsetPanel> config, Collection<? extends UIElement> children) {
+        InsetPanel panel = new InsetPanel();
+        config.accept(panel);
+        panel.addChildren(children);
+        return panel;
+    }
+
     public static CollapsiblePanel collapsiblePanel(String title, IDrawable icon, UIElement body) {
         return new CollapsiblePanel(title, icon, body);
     }
@@ -557,7 +582,7 @@ public final class ETUI {
      * Protruding left ear panel (seamless bevel border on top/left/bottom, open right seam).
      */
     public static UIElement leftEar(UIElement content) {
-        UIElement ear = createEarContainer();
+        UIElement ear = createEarContainer(true);
         ear.background((canvas, r) -> {
             int tint = ear.effectiveTint();
             if (!canvas.drawThemed(xyz.eaker.etlib.ui.render.ThemeSlot.LEFT_EAR, r.x(), r.y(), r.width(), r.height(), tint)) {
@@ -590,7 +615,7 @@ public final class ETUI {
     }
 
     private static UIElement wrapScrollEar(ScrollBar bar, int height, boolean forceLeft) {
-        UIElement ear = createEarContainer();
+        UIElement ear = createEarContainer(forceLeft);
         ear.background((canvas, r) -> {
             int tint = ear.effectiveTint();
             boolean isLeftSide = forceLeft
@@ -611,7 +636,7 @@ public final class ETUI {
         return ear;
     }
 
-    private static UIElement createEarContainer() {
+    private static UIElement createEarContainer(boolean leftSide) {
         return new UIElement() {
             private boolean customPadding = false;
 
@@ -625,7 +650,9 @@ public final class ETUI {
             protected xyz.eaker.etlib.ui.core.Size onMeasure(xyz.eaker.etlib.ui.core.Constraints constraints) {
                 if (!customPadding) {
                     int ep = (root != null ? root.theme() : xyz.eaker.etlib.ui.render.UITheme.global()).earPadding();
-                    this.padding = xyz.eaker.etlib.ui.core.Insets.all(ep);
+                    this.padding = leftSide
+                            ? new xyz.eaker.etlib.ui.core.Insets(ep, ep, 0, ep)
+                            : new xyz.eaker.etlib.ui.core.Insets(0, ep, ep, ep);
                 }
                 return super.onMeasure(constraints);
             }
