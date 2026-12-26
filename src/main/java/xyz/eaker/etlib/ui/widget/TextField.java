@@ -254,7 +254,8 @@ public class TextField extends UIElement {
         int innerX = globalRect.x() + padX;
         int innerW = Math.max(0, globalRect.width() - padX * 2);
         int drawX = innerX - (showingPlaceholder ? 0 : scrollX);
-        int drawY = globalRect.y() + Math.max(1, (globalRect.height() - canvas.fontHeight()) / 2);
+        int visualH = Math.max(1, canvas.fontHeight() - 1);
+        int drawY = globalRect.y() + Math.max(1, (globalRect.height() - visualH) / 2);
 
         canvas.pushScissor(new Rect(
                 globalRect.x() + 2,
