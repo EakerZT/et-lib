@@ -62,7 +62,7 @@ ETUI.window(frame -> {
 | **`InlineEditableLabel`** | `ETUI.inlineEditableLabel(State<String>)` | 双击或触发 `beginEdit()` 切换为内联输入框 + 确认/取消按钮<br>`.inputWidth(int)` / `.maxLength(int)` / `.validator(...)` / `.onCommit(Consumer<String>)` |
 | **`ProgressBar`** | `ETUI.progressBar(State<Float>)`<br>`ETUI.progressBar(Supplier<Float>)`<br>`ETUI.progressBar(progress, bgTex, fgTex)` | **贴图加工条**（绑定 `[0.0, 1.0]` 归一化进度）<br>`.backgroundTexture(TextureSpec)` / `.foregroundTexture(TextureSpec)` / `.textures(bg, fg)`<br>`.direction(LEFT_TO_RIGHT \| RIGHT_TO_LEFT \| BOTTOM_TO_TOP \| TOP_TO_BOTTOM \| RADIAL_CW \| RADIAL_CCW)`<br>`.startAngle(float deg)`（扇形起始角，默认 `0` = 12 点钟）<br>`.backgroundTint(int)` / `.foregroundTint(int)` |
 | **`SolidProgressBar`** | `ETUI.solidProgressBar(State<Float>)`<br>`ETUI.solidProgressBar(Supplier<Float>)` | **纯色 / 主题矩形进度条**（适合电量条、通用条形进度）<br>`.direction(LEFT_TO_RIGHT \| RIGHT_TO_LEFT \| BOTTOM_TO_TOP \| TOP_TO_BOTTOM)`<br>`.colors(track, fill)` / `.borderColor(int)` / `.fillDrawable(IDrawable)` |
-| **`ScrollBar`** | `ETUI.scrollBar(State<Float>)`<br>`ETUI.scrollBar(ScrollView)`<br>`ETUI.scrollBar(VirtualScrollList<?>)` | `.thumbHeight(int)`<br>耳廓快捷封装：`ETUI.scrollBarEar(...)`（挂左侧自动开口向右、挂右侧自动开口向左）与显式 `ETUI.leftScrollBarEar(...)` |
+| **`ScrollBar`** | `ETUI.scrollBar(State<Float>)`<br>`ETUI.scrollBar(ScrollView)`<br>`ETUI.scrollBar(VirtualScrollList<?>)` | `.thumbHeight(int)`<br>耳廓快捷封装：`ETUI.scrollBarEar(...)`（挂左侧自动开口向右、挂右侧自动开口向左）与显式 `ETUI.leftScrollBarEar(...)`；耳廓拼接侧默认 `padding = 0`（外露三边为 `earPadding`），避免与主面板边距叠加 |
 | **`CustomCanvas`** | `ETUI.canvas(IDrawable)`<br>`ETUI.canvas(w, h, IDrawable)`<br>`ETUI.canvas(w, h, IRenderer)` | 完整事件系统的自绘画布（适合 3D 多方块查看器、实体预览、自定义配方动画等）<br>`.painter(IDrawable)` / `.renderer((canvas, rect, mx, my, hovered) -> ...)` / `.measurer(...)` / `.clipToBounds(boolean)`<br>`.onMouseDown` / `.onMouseUp` / `.onAnyEvent`（及 `UIElement` 全部点击/拖拽/滚轮/键盘/tick 回调） |
 
 ---
@@ -84,6 +84,7 @@ ETUI.window(frame -> {
 | 控件 | DSL 工厂 | 说明与关键方法 |
 | :--- | :--- | :--- |
 | **`DisplayPanel`** | `ETUI.displayPanel()`<br>`ETUI.displayPanel(boolean scrollable)` | 多行信息展示板（机器状态/日志等）；`.addLine(UIElement)` / `.clearLines()` / `.scrollView()` |
+| **`InsetPanel`** | `ETUI.insetPanel(UIElement...)`<br>`ETUI.insetPanel(Consumer<InsetPanel>, UIElement...)` | 通用 1px 主题内凹边框容器（继承 `Stack`，默认透明底色 + `padding(1)`，上/左 `slotDark`、下/右 `slotLight`），可自由搭配 `ScrollView`、`VirtualScrollList` 或静态内容。<br>遵循标准 `border-box`：设 `.size(w, h)` 时外框固定且子项拉伸至 `(w-2)×(h-2)`；未设自身尺寸时自动包裹子项并向外加 `2*borderWidth`。<br>支持 `.borderWidth(int)` / `.fillColor(int)` / `.themeSlotBackground()` / `.borderColors(dark, light)` / `.resetBorderColors()` |
 | **`CollapsiblePanel`** | `ETUI.collapsiblePanel(title, icon, body)`<br>`ETUI.richCollapsiblePanel(richTitle, icon, body)` | 可折叠抽屉面板；支持外部 `State<Boolean> expandedState`，`.toggle()` / `.setExpanded(boolean)` |
 | **`Dialog`** | `ETUI.dialog(title, content)`<br>`ETUI.richDialog(richTitle, content)` | 居中模态对话框；`dialog.openIn(uiRoot)` / `dialog.openIn(uiRoot, onDismiss)` / `dialog.close()` |
 | **`ChoicePopover<T>`** | `ETUI.choicePopover(options, cols, cellW, cellH, currentSupplier, onSelect)` | 网格图标/文字选择气泡；构造选项用 `ChoicePopover.Option.ofIcon(...)` / `ofRichIcon(...)` / `ofText(...)` / `ofRichText(...)`；打开用 `popover.openAnchored(uiRoot, anchor, placement)` |
@@ -102,7 +103,7 @@ ETUI.window(frame -> {
 
 | 槽位控件 | DSL 工厂 | 用途与关键方法 |
 | :--- | :--- | :--- |
-| **`SlotWidget`** | `ETUI.slot(String key)`<br>`ETUI.slot(String key, String group)`<br>`ETUI.slot(int index)` | 绑定原版 `ETSlot` 真实容器槽位。**推荐用 `slotKey` 绑定**；`ETContainerScreen` 会在布局后自动同步 `ETSlot` 坐标与可见性。 |
+| **`SlotWidget`** | `ETUI.slot(String key)`<br>`ETUI.slot(String key, String group)`<br>`ETUI.slot(int index)` | 绑定原版 `ETSlot` 真实容器槽位。**推荐用 `slotKey` 绑定**；`ETContainerScreen` 会在布局后自动同步 `ETSlot` 坐标与可见性。<br>支持 `.customItemRenderer((canvas, inner, stack) -> boolean)` 覆写非空槽位的图标绘制（返回 `true` 时替换默认物品绘制，同时保留原版交互、悬停高亮与 Tooltip）。 |
 | **`PlayerInventoryWidget`** | `ETUI.playerInventory()` | 一键生成标准 `3x9` 背包 + `4px` 间距 + `1x9` 快捷栏，自动绑定 `player_inv_0..26` 与 `player_hotbar_0..8`。 |
 | **`FluidSlotWidget<F>`** | `ETUI.fluidSlot(fluidSup, amountSup, capacitySup)` | 流体储罐槽位；`.fluidRenderer(Function<F, IDrawable>)`、`.fillBarMode(boolean)`、`.showAmountText(boolean)`、`.showUnit(boolean)`（未设置时继承主题 `fluidShowUnit`，默认 `false`）、`.formatAmount(boolean)`（未设置时继承主题 `fluidFormatAmount`，默认 `true`）、`.onInteract(...)`；内置 `FluidSlotWidget.formatFluidAmount(long mB [, boolean showUnit, boolean formatAmount])`（统一以 `mB` 为基准：`1`/`1K`/`1M`/`1G` 或 `1mB`/`1KmB`/`1MmB`/`1GmB`）。 |
 | **`GhostItemSlot<I>`** | `ETUI.ghostItemSlot(sampleSup, onSetSample)` | 幽灵物品过滤槽（实现 `IGhostDropTarget`）；支持左键置入/右键清空/滚轮调量/从 JIV 拖拽投放。<br>`.carriedItemSupplier(...)` / `.itemRenderer(...)` / `.acceptFilter(...)` / `.dropConverter(...)` / `.onWheelAdjust(...)` |

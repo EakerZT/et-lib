@@ -236,6 +236,8 @@ UITheme flat = UITheme.builder("mymod:flat", "Flat")
 IDrawable.solid(0x88000000);
 IDrawable.standardPanel();
 IDrawable.slot();
+IDrawable.insetPanel();               // 1px 主题内凹边框（透明底色）
+IDrawable.insetPanel(0xFF22252A);     // 1px 主题内凹边框 + 自定义底色
 IDrawable.bordered(0xFF1E1E1E, 0xFF39C5BB);
 IDrawable.themed(ThemeSlot.ICON_BUTTON);
 IDrawable.texture(TextureSpec.full("mymod:textures/gui/icon.png", 16, 16));
