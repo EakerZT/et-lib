@@ -353,6 +353,14 @@ public interface IUICanvas {
     }
 
     /**
+     * Draws the platform's native tooltip frame (vanilla / resource pack / ModernUI) filling the given bounds.
+     */
+    default void drawTooltipBackground(int x, int y, int width, int height) {
+        fillRect(x, y, width, height, 0xF0100010);
+        drawBorder(x, y, width, height, 0xFF5000FF);
+    }
+
+    /**
      * Draws a platform-native tooltip (e.g. MC {@code List<Component>} + optional {@code TooltipComponent}
      * or {@code ItemStack} tooltip). Returns {@code true} if handled natively; {@code false} falls back
      * to {@code UIRoot}'s built-in string tooltip box.

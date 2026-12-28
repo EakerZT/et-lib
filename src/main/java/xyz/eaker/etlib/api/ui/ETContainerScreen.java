@@ -186,7 +186,8 @@ public abstract class ETContainerScreen<T extends ETMenu> extends AbstractContai
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        boolean blocked = uiRoot != null && uiRoot.hasBlockingOverlay();
+        super.extractRenderState(graphics, blocked ? -9999 : mouseX, blocked ? -9999 : mouseY, partialTick);
         if (uiRoot != null) {
             graphics.nextStratum();
             uiRoot.renderOverlays(new GuiGraphicsCanvas(graphics, this.font, uiRoot.theme()));
@@ -250,7 +251,7 @@ public abstract class ETContainerScreen<T extends ETMenu> extends AbstractContai
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double deltaX, double deltaY) {
-        if (uiRoot != null && uiRoot.onMouseScroll(mouseX, mouseY, deltaX, deltaY)) {
+        if (uiRoot != null && (uiRoot.onMouseScroll(mouseX, mouseY, deltaX, deltaY) || uiRoot.hasBlockingOverlay())) {
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, deltaX, deltaY);

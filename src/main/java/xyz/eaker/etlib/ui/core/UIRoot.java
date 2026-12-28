@@ -166,6 +166,12 @@ public class UIRoot {
                 rects.add(r);
             }
         }
+        for (OverlayEntry entry : overlays.entries(OverlayLayer.TOOLTIP)) {
+            Rect r = entry.content().globalRect();
+            if (entry.content().isVisible() && r.width() > 0 && r.height() > 0) {
+                rects.add(r);
+            }
+        }
         return rects;
     }
 
@@ -511,7 +517,18 @@ public class UIRoot {
             UIElement content,
             Runnable onDismiss
     ) {
-        return openPinnedTooltip(anchor::globalRect, placement, 4, content, onDismiss);
+        return overlays.push(new OverlayEntry(
+                OverlayLayer.TOOLTIP,
+                content,
+                anchor,
+                anchor != null ? anchor::globalRect : null,
+                placement,
+                4,
+                true,
+                false,
+                true,
+                onDismiss
+        ));
     }
 
     public OverlayEntry openPinnedTooltip(
@@ -524,18 +541,23 @@ public class UIRoot {
         return overlays.push(new OverlayEntry(
                 OverlayLayer.TOOLTIP,
                 content,
+                null,
                 anchorSupplier,
                 placement,
                 offset,
                 true,
                 false,
-                false,
+                true,
                 onDismiss
         ));
     }
 
     public boolean hasPinnedTooltip() {
         return overlays.hasOverlays(OverlayLayer.TOOLTIP);
+    }
+
+    public boolean hasBlockingOverlay() {
+        return overlays.hasBlockingOverlay();
     }
 
     public void closePinnedTooltips() {

@@ -212,12 +212,23 @@ public class OverlayStack {
                 if (hit != null) {
                     return new HitResult(hit, entry, false);
                 }
-                if (entry.dimBackground()) {
+                if (entry.dimBackground() || entry.layer() == OverlayLayer.TOOLTIP) {
                     return new HitResult(null, entry, true);
                 }
             }
         }
         return null;
+    }
+
+    public boolean hasBlockingOverlay() {
+        for (OverlayLayer layer : OverlayLayer.values()) {
+            for (OverlayEntry entry : layers.get(layer)) {
+                if (entry.dimBackground() || entry.layer() == OverlayLayer.TOOLTIP) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**

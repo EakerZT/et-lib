@@ -31,6 +31,10 @@ public interface IDrawable {
         return (canvas, r) -> canvas.drawInsetPanel(r.x(), r.y(), r.width(), r.height(), fillColor);
     }
 
+    static IDrawable tooltipBackground() {
+        return (canvas, r) -> canvas.drawTooltipBackground(r.x(), r.y(), r.width(), r.height());
+    }
+
     static IDrawable texture(TextureSpec spec) {
         return texture(spec, 0xFFFFFFFF);
     }

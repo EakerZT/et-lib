@@ -7,6 +7,9 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
+import org.joml.Vector2i;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -434,6 +437,30 @@ public class GuiGraphicsCanvas implements IUICanvas {
             graphics.disableScissor();
         }
         return true;
+    }
+
+    @Override
+    public void drawTooltipBackground(int x, int y, int width, int height) {
+        int innerW = Math.max(1, width - 8);
+        int innerH = Math.max(1, height - 8);
+        // Route through GuiGraphicsExtractor#tooltip so tooltip mods (e.g. Modern UI)
+        // intercept and style this frame automatically. Single-component tooltips subtract 2px
+        // from total height in vanilla, so compensate by +2.
+        ClientTooltipComponent spacer = new ClientTooltipComponent() {
+            @Override
+            public int getHeight(Font f) {
+                return innerH + 2;
+            }
+
+            @Override
+            public int getWidth(Font f) {
+                return innerW;
+            }
+        };
+        ClientTooltipPositioner fixed = (screenW, screenH, mx, my, tw, th) -> new Vector2i(x + 4, y + 4);
+        graphics.tooltip(font, List.of(spacer), x + 4, y + 4, fixed, null);
+        // Advance stratum so child widgets drawn after this background always appear above it.
+        graphics.nextStratum();
     }
 
     @Override
