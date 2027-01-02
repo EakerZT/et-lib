@@ -294,24 +294,45 @@ public class GuiGraphicsCanvas implements IUICanvas {
 
         int tw = spec.textureWidth();
         int th = spec.textureHeight();
+        boolean tiled = spec.tiled();
 
         // Top row
         if (bt > 0) {
             blitSlice(id, x, y, bl, bt, u0, v0, bl, bt, tw, th, tint);
-            blitSlice(id, x + bl, y, centerDstW, bt, uCenter, v0, centerSrcW, bt, tw, th, tint);
+            blitRegion(id, tiled, x + bl, y, centerDstW, bt, uCenter, v0, centerSrcW, bt, tw, th, tint);
             blitSlice(id, x + bl + centerDstW, y, br, bt, uRight, v0, br, bt, tw, th, tint);
         }
         // Middle row
         if (centerDstH > 0) {
-            blitSlice(id, x, y + bt, bl, centerDstH, u0, vCenter, bl, centerSrcH, tw, th, tint);
-            blitSlice(id, x + bl, y + bt, centerDstW, centerDstH, uCenter, vCenter, centerSrcW, centerSrcH, tw, th, tint);
-            blitSlice(id, x + bl + centerDstW, y + bt, br, centerDstH, uRight, vCenter, br, centerSrcH, tw, th, tint);
+            blitRegion(id, tiled, x, y + bt, bl, centerDstH, u0, vCenter, bl, centerSrcH, tw, th, tint);
+            blitRegion(id, tiled, x + bl, y + bt, centerDstW, centerDstH, uCenter, vCenter, centerSrcW, centerSrcH, tw, th, tint);
+            blitRegion(id, tiled, x + bl + centerDstW, y + bt, br, centerDstH, uRight, vCenter, br, centerSrcH, tw, th, tint);
         }
         // Bottom row
         if (bb > 0) {
             blitSlice(id, x, y + bt + centerDstH, bl, bb, u0, vBottom, bl, bb, tw, th, tint);
-            blitSlice(id, x + bl, y + bt + centerDstH, centerDstW, bb, uCenter, vBottom, centerSrcW, bb, tw, th, tint);
+            blitRegion(id, tiled, x + bl, y + bt + centerDstH, centerDstW, bb, uCenter, vBottom, centerSrcW, bb, tw, th, tint);
             blitSlice(id, x + bl + centerDstW, y + bt + centerDstH, br, bb, uRight, vBottom, br, bb, tw, th, tint);
+        }
+    }
+
+    private void blitRegion(
+            Identifier id, boolean tiled,
+            int dx, int dy, int dw, int dh,
+            int su, int sv, int sw, int sh,
+            int tw, int th, int tint
+    ) {
+        if (dw <= 0 || dh <= 0 || sw <= 0 || sh <= 0) return;
+        if (!tiled) {
+            blitSlice(id, dx, dy, dw, dh, su, sv, sw, sh, tw, th, tint);
+            return;
+        }
+        for (int oy = 0; oy < dh; oy += sh) {
+            int tileH = Math.min(sh, dh - oy);
+            for (int ox = 0; ox < dw; ox += sw) {
+                int tileW = Math.min(sw, dw - ox);
+                blitSlice(id, dx + ox, dy + oy, tileW, tileH, su, sv, tileW, tileH, tw, th, tint);
+            }
         }
     }
 
@@ -533,6 +554,11 @@ public class GuiGraphicsCanvas implements IUICanvas {
     @Override
     public void popScale() {
         graphics.pose().popMatrix();
+    }
+
+    @Override
+    public void nextStratum() {
+        graphics.nextStratum();
     }
 
     @Override

@@ -310,7 +310,7 @@ class UILayoutAndInteractionTest {
         outsideBtn.size(60, 20).onClick(e -> outsideBtnClicks.incrementAndGet());
 
         UIRoot root = new UIRoot(ETUI.column(c -> c.padding(10), outsideBtn));
-        root.setTheme(xyz.eaker.etlib.ui.render.UITheme.ENDLESS_TECH);
+        root.setTheme(xyz.eaker.etlib.ui.render.UITheme.MODERN_DARK);
         root.resize(300, 200);
         root.layoutIfNeeded();
 
@@ -339,7 +339,7 @@ class UILayoutAndInteractionTest {
 
         root.renderOverlays(spyCanvas);
         assertEquals(
-                java.util.List.of(xyz.eaker.etlib.ui.render.UITheme.ENDLESS_TECH.popoverBackdrop()),
+                java.util.List.of(xyz.eaker.etlib.ui.render.UITheme.MODERN_DARK.popoverBackdrop()),
                 backdropColors,
                 "Popover must dim the full screen using the active UITheme popoverBackdrop color"
         );

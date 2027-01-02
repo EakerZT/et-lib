@@ -202,6 +202,9 @@ public class ScrollBar extends UIElement {
                     t.panelLight(), t.panelDark(), t.panelBorder()
             );
         }
+        if (!active && thumbW > 2 && thumbH > 2) {
+            canvas.drawThemed(xyz.eaker.etlib.ui.render.ThemeSlot.DISABLED_OVERLAY, thumbX + 1, thumbY + 1, thumbW - 2, thumbH - 2);
+        }
     }
 
     @Override

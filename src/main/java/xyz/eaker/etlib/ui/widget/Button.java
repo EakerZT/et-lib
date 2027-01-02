@@ -223,19 +223,44 @@ public class Button extends UIElement {
         boolean active = isEffectivelyEnabled();
         boolean selected = isSelected();
         boolean hovered = active && root != null && root.hoveredElement() == this;
+        boolean pressed = hovered && root.pressedElement() == this;
 
         if (background == null) {
-            String slotKey = !active
-                    ? ThemeSlot.BUTTON_DISABLED
-                    : (hovered ? ThemeSlot.BUTTON_HOVER : ThemeSlot.BUTTON);
             boolean hasCustomColor = (bgColor != null || hoverBgColor != null || selectedBgColor != null);
-            if (hasCustomColor || !canvas.drawThemed(slotKey, globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(), effectiveTint())) {
+            boolean drawn = false;
+            if (!hasCustomColor) {
+                int x = globalRect.x();
+                int y = globalRect.y();
+                int w = globalRect.width();
+                int h = globalRect.height();
+                int tint = effectiveTint();
+                if (!active) {
+                    drawn = canvas.drawThemed(ThemeSlot.BUTTON_DISABLED, x, y, w, h, tint);
+                } else if (selected) {
+                    if (hovered) {
+                        drawn = canvas.drawThemed(ThemeSlot.BUTTON_SELECTED_HOVER, x, y, w, h, tint)
+                                || canvas.drawThemed(ThemeSlot.BUTTON_SELECTED, x, y, w, h, tint)
+                                || canvas.drawThemed(ThemeSlot.BUTTON_HOVER, x, y, w, h, tint);
+                    } else {
+                        drawn = canvas.drawThemed(ThemeSlot.BUTTON_SELECTED, x, y, w, h, tint)
+                                || canvas.drawThemed(ThemeSlot.BUTTON, x, y, w, h, tint);
+                    }
+                } else if (pressed) {
+                    drawn = canvas.drawThemed(ThemeSlot.BUTTON_PRESSED, x, y, w, h, tint)
+                            || canvas.drawThemed(ThemeSlot.BUTTON_HOVER, x, y, w, h, tint)
+                            || canvas.drawThemed(ThemeSlot.BUTTON, x, y, w, h, tint);
+                } else {
+                    String slotKey = hovered ? ThemeSlot.BUTTON_HOVER : ThemeSlot.BUTTON;
+                    drawn = canvas.drawThemed(slotKey, x, y, w, h, tint);
+                }
+            }
+            if (!drawn) {
                 int normal = bgColor != null ? bgColor : t.buttonBg();
                 int hover = hoverBgColor != null ? hoverBgColor : t.buttonHoverBg();
                 int sel = selectedBgColor != null ? selectedBgColor : t.buttonSelectedBg();
                 int bg = !active ? t.buttonDisabledBg() : (selected ? sel : (hovered ? hover : normal));
-                int topLight = selected ? t.panelDark() : t.panelLight();
-                int bottomDark = selected ? t.panelLight() : t.panelDark();
+                int topLight = (selected || pressed) ? t.panelDark() : t.panelLight();
+                int bottomDark = (selected || pressed) ? t.panelLight() : t.panelDark();
                 canvas.drawBevelPanel(
                         globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(),
                         bg, topLight, bottomDark, t.panelBorder()
@@ -243,23 +268,37 @@ public class Button extends UIElement {
             }
         }
 
+        if (!active && globalRect.width() > 4 && globalRect.height() > 4) {
+            canvas.drawThemed(
+                    ThemeSlot.DISABLED_OVERLAY,
+                    globalRect.x() + 2, globalRect.y() + 2,
+                    globalRect.width() - 4, globalRect.height() - 4
+            );
+        }
+
         Object content = currentTextContent();
         if (content != null) {
-            int tc = textColor != null ? textColor : t.buttonText();
-            int finalColor = active ? tc : t.buttonDisabledText();
-            boolean drawShadow = textShadowOverride != null ? textShadowOverride : t.buttonTextShadow();
+            int themeText = !active
+                    ? t.buttonDisabledText()
+                    : (selected ? t.buttonSelectedText() : (pressed ? t.buttonPressedText() : (hovered ? t.buttonHoverText() : t.buttonText())));
+            int finalColor = (active && textColor != null) ? textColor : themeText;
+            boolean defaultShadow = (active && !selected)
+                    ? (pressed ? t.buttonPressedTextShadow() : (hovered ? t.buttonHoverTextShadow() : t.buttonTextShadow()))
+                    : t.buttonTextShadow();
+            boolean drawShadow = textShadowOverride != null ? textShadowOverride : defaultShadow;
             int visualH = Math.max(1, canvas.fontHeight() - 1);
+            int yOffset = !active ? 0 : (pressed ? t.buttonPressedOffsetY() : (hovered ? t.buttonHoverOffsetY() : t.buttonTextOffsetY()));
             if (content instanceof String text) {
                 if (!text.isEmpty()) {
                     int tw = canvas.measureTextWidth(text);
                     int tx = globalRect.x() + (globalRect.width() - tw) / 2;
-                    int ty = globalRect.y() + (globalRect.height() - visualH) / 2;
+                    int ty = globalRect.y() + (globalRect.height() - visualH) / 2 + yOffset;
                     canvas.drawText(text, tx, ty, finalColor, drawShadow);
                 }
             } else {
                 int tw = canvas.measureRichTextWidth(content);
                 int tx = globalRect.x() + (globalRect.width() - tw) / 2;
-                int ty = globalRect.y() + (globalRect.height() - visualH) / 2;
+                int ty = globalRect.y() + (globalRect.height() - visualH) / 2 + yOffset;
                 canvas.drawRichText(content, tx, ty, finalColor, drawShadow);
             }
         }

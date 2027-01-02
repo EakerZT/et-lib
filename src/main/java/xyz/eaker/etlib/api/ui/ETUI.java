@@ -50,6 +50,7 @@ import xyz.eaker.etlib.ui.widget.SolidProgressBar;
 import xyz.eaker.etlib.ui.widget.TabContent;
 import xyz.eaker.etlib.ui.widget.TabEntry;
 import xyz.eaker.etlib.ui.widget.TextField;
+import xyz.eaker.etlib.ui.widget.ToggleButton;
 import xyz.eaker.etlib.ui.widget.VirtualScrollList;
 import xyz.eaker.etlib.ui.widget.VirtualStorageSlot;
 import xyz.eaker.etlib.ui.widget.WindowFrame;
@@ -306,6 +307,53 @@ public final class ETUI {
 
     public static IconButton iconButton(Supplier<IDrawable> iconSupplier) {
         return new IconButton(iconSupplier);
+    }
+
+    /** Creates an IconButton with a theme-adaptive monochrome white mask icon. */
+    public static IconButton maskIconButton(xyz.eaker.etlib.ui.render.TextureSpec maskSpec) {
+        return new IconButton(IDrawable.mask(maskSpec));
+    }
+
+    public static ToggleButton toggleButton(State<Boolean> state, String text) {
+        return new ToggleButton(state).text(text);
+    }
+
+    public static ToggleButton toggleButton(State<Boolean> state, String onText, String offText) {
+        return new ToggleButton(state).text(onText, offText);
+    }
+
+    public static ToggleButton toggleButton(java.util.function.BooleanSupplier getter, Consumer<Boolean> onChange, String text) {
+        return new ToggleButton(getter, onChange).text(text);
+    }
+
+    public static ToggleButton toggleButton(java.util.function.BooleanSupplier getter, Consumer<Boolean> onChange, String onText, String offText) {
+        return new ToggleButton(getter, onChange).text(onText, offText);
+    }
+
+    public static ToggleButton iconToggle(State<Boolean> state, IDrawable icon) {
+        return ToggleButton.ofIcon(state, icon);
+    }
+
+    public static ToggleButton iconToggle(State<Boolean> state, IDrawable onIcon, IDrawable offIcon) {
+        return ToggleButton.ofIcon(state, onIcon, offIcon);
+    }
+
+    public static ToggleButton iconToggle(java.util.function.BooleanSupplier getter, Consumer<Boolean> onChange, IDrawable icon) {
+        return ToggleButton.ofIcon(getter, onChange, icon);
+    }
+
+    public static ToggleButton iconToggle(java.util.function.BooleanSupplier getter, Consumer<Boolean> onChange, IDrawable onIcon, IDrawable offIcon) {
+        return ToggleButton.ofIcon(getter, onChange, onIcon, offIcon);
+    }
+
+    /** Creates a ToggleButton with a theme-adaptive monochrome white mask icon. */
+    public static ToggleButton maskIconToggle(State<Boolean> state, xyz.eaker.etlib.ui.render.TextureSpec maskSpec) {
+        return ToggleButton.ofIcon(state, IDrawable.mask(maskSpec));
+    }
+
+    /** Creates a ToggleButton with a theme-adaptive monochrome white mask icon. */
+    public static ToggleButton maskIconToggle(java.util.function.BooleanSupplier getter, Consumer<Boolean> onChange, xyz.eaker.etlib.ui.render.TextureSpec maskSpec) {
+        return ToggleButton.ofIcon(getter, onChange, IDrawable.mask(maskSpec));
     }
 
     public static TextField textField(State<String> state) {

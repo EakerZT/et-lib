@@ -385,6 +385,12 @@ public interface IUICanvas {
     default void popScale() {}
 
     /**
+     * Advances the platform renderer's layering stratum so subsequent 2D draws (such as slot front highlights
+     * or foreground badges) composite strictly above previously submitted 3D item renders.
+     */
+    default void nextStratum() {}
+
+    /**
      * Requests a platform mouse cursor shape for the current frame (no-op on headless test canvases).
      */
     default void requestCursor(UICursor cursor) {}

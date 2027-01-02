@@ -378,6 +378,12 @@ public class ETSlot extends Slot {
     }
 
     @Override
+    public boolean isHighlightable() {
+        // ETContainerScreen renders themed SLOT_HIGHLIGHT_BACK/FRONT directly in extractSlots()
+        return false;
+    }
+
+    @Override
     public boolean isActive() {
         if (!isBound() || !logicalEnabled || !clientLayoutActive) {
             return false;

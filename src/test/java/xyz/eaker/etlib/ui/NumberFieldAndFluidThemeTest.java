@@ -48,10 +48,11 @@ class NumberFieldAndFluidThemeTest {
     @Test
     void fluidSlotThemeRegisteredAcrossBuiltins() {
         assertNotNull(UITheme.VANILLA.texture(ThemeSlot.FLUID_SLOT));
-        assertEquals("etlib:textures/gui/theme/fluid_slot.png", UITheme.VANILLA.texture(ThemeSlot.FLUID_SLOT).resourceId());
+        assertEquals("etlib:textures/gui/theme/vanilla/fluid_slot.png", UITheme.VANILLA.texture(ThemeSlot.FLUID_SLOT).resourceId());
         assertEquals(18, UITheme.VANILLA.texture(ThemeSlot.FLUID_SLOT).textureWidth());
         assertEquals(0xFF444A56, UITheme.DARK.tint(ThemeSlot.FLUID_SLOT));
-        assertEquals(0xFF2B4057, UITheme.ENDLESS_TECH.tint(ThemeSlot.FLUID_SLOT));
+        assertEquals("etlib:textures/gui/theme/modern/fluid_slot.png", UITheme.MODERN.texture(ThemeSlot.FLUID_SLOT).resourceId());
+        assertEquals("etlib:textures/gui/theme/modern_dark/fluid_slot.png", UITheme.MODERN_DARK.texture(ThemeSlot.FLUID_SLOT).resourceId());
 
         FluidSlotWidget<Object> tank = ETUI.fluidSlot(() -> null, () -> 0L, () -> 1000L);
         GhostFluidSlot<Object> ghost = ETUI.ghostFluidSlot(() -> null, f -> {});

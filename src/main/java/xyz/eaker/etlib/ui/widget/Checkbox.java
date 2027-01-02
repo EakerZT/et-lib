@@ -131,12 +131,17 @@ public class Checkbox extends UIElement {
         String slotKey = checked
                 ? (hovered ? ThemeSlot.CHECKBOX_CHECKED_HOVER : ThemeSlot.CHECKBOX_CHECKED)
                 : (hovered ? ThemeSlot.CHECKBOX_HOVER : ThemeSlot.CHECKBOX);
-        if (!canvas.drawThemed(slotKey, bx, by, boxSize, boxSize, tint)) {
+        boolean drawn = (!active && canvas.drawThemed(ThemeSlot.CHECKBOX_DISABLED, bx, by, boxSize, boxSize, effectiveTint()))
+                || canvas.drawThemed(slotKey, bx, by, boxSize, boxSize, tint);
+        if (!drawn) {
             canvas.fillRect(bx, by, boxSize, boxSize, t.inputBg());
             canvas.drawBorder(bx, by, boxSize, boxSize, hovered ? t.inputFocusBorder() : t.inputBorder());
             if (checked) {
                 canvas.fillRect(bx + 3, by + 3, Math.max(2, boxSize - 6), Math.max(2, boxSize - 6), t.progressFill());
             }
+        }
+        if (!active && boxSize > 2) {
+            canvas.drawThemed(ThemeSlot.DISABLED_OVERLAY, bx + 1, by + 1, boxSize - 2, boxSize - 2);
         }
 
         Object lbl = labelSupplier != null ? labelSupplier.get() : null;
@@ -144,10 +149,11 @@ public class Checkbox extends UIElement {
             int tx = bx + boxSize + labelGap;
             int ty = globalRect.y() + padding.top() + Math.max(0, (globalRect.height() - padding.vertical() - canvas.fontHeight()) / 2);
             int tc = textColor != null ? textColor : (active ? t.textPrimary() : t.buttonDisabledText());
+            boolean shadow = t.panelTextShadow();
             if (lbl instanceof String s) {
-                canvas.drawText(s, tx, ty, tc, false);
+                canvas.drawText(s, tx, ty, tc, shadow);
             } else {
-                canvas.drawRichText(lbl, tx, ty, tc, false);
+                canvas.drawRichText(lbl, tx, ty, tc, shadow);
             }
         }
     }

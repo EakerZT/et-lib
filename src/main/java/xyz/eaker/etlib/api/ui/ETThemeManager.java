@@ -65,6 +65,7 @@ public final class ETThemeManager implements ResourceManagerReloadListener {
         for (String themeId : rawThemes.keySet()) {
             resolveAndRegister(themeId, rawThemes, resolving);
         }
+        ETThemeConfig.applyIfLoaded();
     }
 
     private UITheme resolveAndRegister(String themeId, Map<String, JsonObject> rawThemes, Set<String> resolving) {

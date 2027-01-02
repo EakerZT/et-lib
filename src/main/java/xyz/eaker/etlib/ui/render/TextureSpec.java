@@ -81,6 +81,11 @@ public record TextureSpec(
         return new TextureSpec(Mode.SPRITE, spriteId, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false);
     }
 
+    /** Seamlessly tiles the full texture at 1:1 pixel ratio across any target rectangle. */
+    public static TextureSpec tiled(String resourceId, int width, int height) {
+        return nineSlice(resourceId, width, height, 0, 0, width, height, 0, 0, 0, 0, true);
+    }
+
     /**
      * Derives an open-edged 9-slice from this texture by cropping away the border on {@code side}
      * and zeroing that side's border thickness. Non-9-slice specs are returned unchanged.

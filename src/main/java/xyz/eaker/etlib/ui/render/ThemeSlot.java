@@ -39,18 +39,34 @@ public final class ThemeSlot {
     public static final String FLUID_SLOT = "fluid_slot";
     public static final String SLOT_HIGHLIGHT_BACK = "slot_highlight_back";
     public static final String SLOT_HIGHLIGHT_FRONT = "slot_highlight_front";
-    // Text buttons (vanilla 200x20, 3 states)
+    public static final String DRAG_TARGET_HIGHLIGHT = "drag_target_highlight";
+    /** Optional tileable semi-transparent overlay drawn over disabled controls/slots (e.g. 45° diagonal hatching). */
+    public static final String DISABLED_OVERLAY = "disabled_overlay";
+    // Text buttons (vanilla 200x20, up to 6 states)
     public static final String BUTTON = "button";
     public static final String BUTTON_HOVER = "button_hover";
+    public static final String BUTTON_PRESSED = "button_pressed";
+    public static final String BUTTON_SELECTED = "button_selected";
+    public static final String BUTTON_SELECTED_HOVER = "button_selected_hover";
     public static final String BUTTON_DISABLED = "button_disabled";
-    // Icon / square buttons (16x16 border=2, 5 states)
+    // Icon / square buttons (16x16 border=2, up to 6 states)
     public static final String ICON_BUTTON = "icon_button";
     public static final String ICON_BUTTON_HOVER = "icon_button_hover";
+    public static final String ICON_BUTTON_PRESSED = "icon_button_pressed";
     public static final String ICON_BUTTON_SELECTED = "icon_button_selected";
     public static final String ICON_BUTTON_SELECTED_HOVER = "icon_button_selected_hover";
     public static final String ICON_BUTTON_DISABLED = "icon_button_disabled";
+    // Dedicated boolean toggle buttons (OFF reuses BUTTON/ICON_BUTTON; ON uses depressed light-blue inner rim)
+    public static final String TOGGLE_ON = "toggle_on";
+    public static final String TOGGLE_ON_HOVER = "toggle_on_hover";
+    public static final String ICON_TOGGLE_ON = "icon_toggle_on";
+    public static final String ICON_TOGGLE_ON_HOVER = "icon_toggle_on_hover";
     public static final String INPUT = "input";
     public static final String INPUT_FOCUS = "input_focus";
+    public static final String DISPLAY_PANEL = "display_panel";
+    public static final String INSET_PANEL = "inset_panel";
+    public static final String DROPDOWN_OPTION_HOVER = "dropdown_option_hover";
+    public static final String DROPDOWN_OPTION_SELECTED = "dropdown_option_selected";
     public static final String SCROLLBAR_TRACK = "scrollbar_track";
     public static final String SCROLLBAR_THUMB = "scrollbar_thumb";
     public static final String SCROLLBAR_THUMB_DISABLED = "scrollbar_thumb_disabled";
@@ -60,10 +76,12 @@ public final class ThemeSlot {
     public static final String SLIDER_TRACK_HOVER = "slider_track_hover";
     public static final String SLIDER_HANDLE = "slider_handle";
     public static final String SLIDER_HANDLE_HOVER = "slider_handle_hover";
+    public static final String SLIDER_HANDLE_DISABLED = "slider_handle_disabled";
     public static final String CHECKBOX = "checkbox";
     public static final String CHECKBOX_HOVER = "checkbox_hover";
     public static final String CHECKBOX_CHECKED = "checkbox_checked";
     public static final String CHECKBOX_CHECKED_HOVER = "checkbox_checked_hover";
+    public static final String CHECKBOX_DISABLED = "checkbox_disabled";
 
     // Overlays
     public static final String TOOLTIP = "tooltip";

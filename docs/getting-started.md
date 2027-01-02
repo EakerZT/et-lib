@@ -366,7 +366,7 @@ public class ExampleConfigScreen extends ETScreen {
                     ETUI.intSlider(volume, 0, 100, 5)
                         .formatInt(v -> "音量: " + v + "%")
                         .width(200),
-                    ETUI.dropdown(theme, List.of(UITheme.VANILLA, UITheme.DARK, UITheme.ENDLESS_TECH))
+                    ETUI.dropdown(theme, List.of(UITheme.VANILLA, UITheme.DARK, UITheme.MODERN, UITheme.MODERN_DARK, UITheme.MODERN_CLEAN, UITheme.MODERN_DARK_CLEAN))
                         .labelFormatter(UITheme::name)
                         .onSelect(UITheme::setGlobal)
                         .width(200),

@@ -18,6 +18,15 @@ import java.util.function.Consumer;
 public final class UITheme {
 
     private static final String TEX_ROOT = "etlib:textures/gui/theme/";
+    private static final String COMMON_TEX_ROOT = TEX_ROOT + "common/";
+    private static final String VANILLA_TEX_ROOT = TEX_ROOT + "vanilla/";
+    private static final String MODERN_TEX_ROOT = TEX_ROOT + "modern/";
+    private static final String MODERN_DARK_TEX_ROOT = TEX_ROOT + "modern_dark/";
+    private static final String MODERN_CLEAN_TEX_ROOT = TEX_ROOT + "modern_clean/";
+    private static final String MODERN_DARK_CLEAN_TEX_ROOT = TEX_ROOT + "modern_dark_clean/";
+
+    /** Built-in seamless 8x8 45-degree diagonal hatching overlay for disabled controls/slots. */
+    public static final TextureSpec DEFAULT_DISABLED_HATCH = TextureSpec.tiled(COMMON_TEX_ROOT + "disabled_hatch_overlay.png", 8, 8);
 
     private final String id;
     private final String name;
@@ -38,14 +47,26 @@ public final class UITheme {
     private final int buttonSelectedBg;
     private final int buttonDisabledBg;
     private final int buttonText;
+    private final int buttonHoverText;
+    private final int buttonPressedText;
+    private final int buttonSelectedText;
     private final int buttonDisabledText;
+    private final int iconColor;
+    private final int iconDisabledColor;
     private final int textPrimary;
     private final int textSecondary;
+    private final int textMuted;
+    private final int textAccent;
+    private final int textSuccess;
+    private final int textWarning;
+    private final int textDanger;
+    private final int textOnDark;
     private final int inputBg;
     private final int inputBorder;
     private final int inputFocusBorder;
     private final int inputText;
     private final int inputPlaceholder;
+    private final int inputSelection;
     private final int progressTrack;
     private final int progressFill;
     private final int popoverBackdrop;
@@ -61,6 +82,11 @@ public final class UITheme {
     private final int earPadding;
     private final boolean panelTextShadow;
     private final boolean buttonTextShadow;
+    private final boolean buttonHoverTextShadow;
+    private final boolean buttonPressedTextShadow;
+    private final int buttonTextOffsetY;
+    private final int buttonHoverOffsetY;
+    private final int buttonPressedOffsetY;
     private final int slotHighlightOutset;
     private final int scrollbarTrackPadding;
     private final int scrollbarThumbWidth;
@@ -88,14 +114,26 @@ public final class UITheme {
         this.buttonSelectedBg = b.buttonSelectedBg;
         this.buttonDisabledBg = b.buttonDisabledBg;
         this.buttonText = b.buttonText;
+        this.buttonHoverText = b.buttonHoverText != null ? b.buttonHoverText : b.buttonText;
+        this.buttonPressedText = b.buttonPressedText != null ? b.buttonPressedText : this.buttonHoverText;
+        this.buttonSelectedText = b.buttonSelectedText != null ? b.buttonSelectedText : b.buttonText;
         this.buttonDisabledText = b.buttonDisabledText;
+        this.iconColor = b.iconColor != null ? b.iconColor : b.buttonText;
+        this.iconDisabledColor = b.iconDisabledColor != null ? b.iconDisabledColor : b.buttonDisabledText;
         this.textPrimary = b.textPrimary;
         this.textSecondary = b.textSecondary;
+        this.textMuted = b.textMuted;
+        this.textAccent = b.textAccent;
+        this.textSuccess = b.textSuccess;
+        this.textWarning = b.textWarning;
+        this.textDanger = b.textDanger;
+        this.textOnDark = b.textOnDark;
         this.inputBg = b.inputBg;
         this.inputBorder = b.inputBorder;
         this.inputFocusBorder = b.inputFocusBorder;
         this.inputText = b.inputText;
         this.inputPlaceholder = b.inputPlaceholder;
+        this.inputSelection = b.inputSelection;
         this.progressTrack = b.progressTrack;
         this.progressFill = b.progressFill;
         this.popoverBackdrop = b.popoverBackdrop;
@@ -109,6 +147,11 @@ public final class UITheme {
         this.earPadding = b.earPadding;
         this.panelTextShadow = b.panelTextShadow;
         this.buttonTextShadow = b.buttonTextShadow;
+        this.buttonHoverTextShadow = b.buttonHoverTextShadow != null ? b.buttonHoverTextShadow : b.buttonTextShadow;
+        this.buttonPressedTextShadow = b.buttonPressedTextShadow != null ? b.buttonPressedTextShadow : this.buttonHoverTextShadow;
+        this.buttonTextOffsetY = b.buttonTextOffsetY;
+        this.buttonHoverOffsetY = b.buttonHoverOffsetY != null ? b.buttonHoverOffsetY : b.buttonTextOffsetY;
+        this.buttonPressedOffsetY = b.buttonPressedOffsetY != null ? b.buttonPressedOffsetY : this.buttonHoverOffsetY;
         this.slotHighlightOutset = b.slotHighlightOutset;
         this.scrollbarTrackPadding = b.scrollbarTrackPadding;
         this.scrollbarThumbWidth = b.scrollbarThumbWidth;
@@ -121,40 +164,40 @@ public final class UITheme {
 
     /** Classic Minecraft light gray 3D bevel style with default procedural-generated textures. */
     public static final UITheme VANILLA = builder("vanilla", "Vanilla")
-            .texture(ThemeSlot.PANEL, TextureSpec.nineSlice(TEX_ROOT + "panel.png", 16, 16, 4))
-            .texture(ThemeSlot.TAB_INACTIVE_PANEL, TextureSpec.nineSlice(TEX_ROOT + "tab_inactive.png", 16, 16, 4))
-            .texture(ThemeSlot.INNER_CORNER_TL, TextureSpec.full(TEX_ROOT + "inner_corner_tl.png", 4, 4))
-            .texture(ThemeSlot.INNER_CORNER_TR, TextureSpec.full(TEX_ROOT + "inner_corner_tr.png", 4, 4))
-            .texture(ThemeSlot.INNER_CORNER_BL, TextureSpec.full(TEX_ROOT + "inner_corner_bl.png", 4, 4))
-            .texture(ThemeSlot.INNER_CORNER_BR, TextureSpec.full(TEX_ROOT + "inner_corner_br.png", 4, 4))
-            .texture(ThemeSlot.SLOT, TextureSpec.nineSlice(TEX_ROOT + "slot.png", 18, 18, 1))
-            .texture(ThemeSlot.FLUID_SLOT, TextureSpec.nineSlice(TEX_ROOT + "fluid_slot.png", 18, 18, 1))
+            .texture(ThemeSlot.PANEL, TextureSpec.nineSlice(VANILLA_TEX_ROOT + "panel.png", 16, 16, 4))
+            .texture(ThemeSlot.TAB_INACTIVE_PANEL, TextureSpec.nineSlice(VANILLA_TEX_ROOT + "tab_inactive.png", 16, 16, 4))
+            .texture(ThemeSlot.INNER_CORNER_TL, TextureSpec.full(VANILLA_TEX_ROOT + "inner_corner_tl.png", 4, 4))
+            .texture(ThemeSlot.INNER_CORNER_TR, TextureSpec.full(VANILLA_TEX_ROOT + "inner_corner_tr.png", 4, 4))
+            .texture(ThemeSlot.INNER_CORNER_BL, TextureSpec.full(VANILLA_TEX_ROOT + "inner_corner_bl.png", 4, 4))
+            .texture(ThemeSlot.INNER_CORNER_BR, TextureSpec.full(VANILLA_TEX_ROOT + "inner_corner_br.png", 4, 4))
+            .texture(ThemeSlot.SLOT, TextureSpec.nineSlice(VANILLA_TEX_ROOT + "slot.png", 18, 18, 1))
+            .texture(ThemeSlot.FLUID_SLOT, TextureSpec.nineSlice(VANILLA_TEX_ROOT + "fluid_slot.png", 18, 18, 1))
             .texture(ThemeSlot.SLOT_HIGHLIGHT_BACK, TextureSpec.sprite("minecraft:container/slot_highlight_back"))
             .texture(ThemeSlot.SLOT_HIGHLIGHT_FRONT, TextureSpec.sprite("minecraft:container/slot_highlight_front"))
-            .texture(ThemeSlot.BUTTON, TextureSpec.nineSlice(TEX_ROOT + "button.png", 200, 20, 3))
-            .texture(ThemeSlot.BUTTON_HOVER, TextureSpec.nineSlice(TEX_ROOT + "button_hover.png", 200, 20, 3))
-            .texture(ThemeSlot.BUTTON_DISABLED, TextureSpec.nineSlice(TEX_ROOT + "button_disabled.png", 200, 20, 3))
-            .texture(ThemeSlot.ICON_BUTTON, TextureSpec.nineSlice(TEX_ROOT + "icon_button.png", 16, 16, 2))
-            .texture(ThemeSlot.ICON_BUTTON_HOVER, TextureSpec.nineSlice(TEX_ROOT + "icon_button_hover.png", 16, 16, 2))
-            .texture(ThemeSlot.ICON_BUTTON_SELECTED, TextureSpec.nineSlice(TEX_ROOT + "icon_button_selected.png", 16, 16, 2))
-            .texture(ThemeSlot.ICON_BUTTON_SELECTED_HOVER, TextureSpec.nineSlice(TEX_ROOT + "icon_button_selected_hover.png", 16, 16, 2))
-            .texture(ThemeSlot.ICON_BUTTON_DISABLED, TextureSpec.nineSlice(TEX_ROOT + "icon_button_disabled.png", 16, 16, 2))
-            .texture(ThemeSlot.INPUT, TextureSpec.nineSlice(TEX_ROOT + "input.png", 18, 16, 2))
-            .texture(ThemeSlot.INPUT_FOCUS, TextureSpec.nineSlice(TEX_ROOT + "input_focus.png", 18, 16, 2))
-            .texture(ThemeSlot.SCROLLBAR_TRACK, TextureSpec.nineSlice(TEX_ROOT + "scrollbar_track.png", 12, 18, 1))
-            .texture(ThemeSlot.SCROLLBAR_THUMB, TextureSpec.full(TEX_ROOT + "scrollbar_thumb.png", 12, 15))
-            .texture(ThemeSlot.SCROLLBAR_THUMB_DISABLED, TextureSpec.full(TEX_ROOT + "scrollbar_thumb_disabled.png", 12, 15))
-            .texture(ThemeSlot.PROGRESS_TRACK, TextureSpec.nineSlice(TEX_ROOT + "progress_track.png", 20, 10, 1))
-            .texture(ThemeSlot.PROGRESS_FILL, TextureSpec.nineSlice(TEX_ROOT + "progress_fill.png", 18, 8, 1))
-            .texture(ThemeSlot.SLIDER_TRACK, TextureSpec.nineSlice(TEX_ROOT + "slider_track.png", 200, 20, 2))
-            .texture(ThemeSlot.SLIDER_TRACK_HOVER, TextureSpec.nineSlice(TEX_ROOT + "slider_track_hover.png", 16, 16, 2))
-            .texture(ThemeSlot.SLIDER_HANDLE, TextureSpec.nineSlice(TEX_ROOT + "slider_handle.png", 8, 16, 2))
-            .texture(ThemeSlot.SLIDER_HANDLE_HOVER, TextureSpec.nineSlice(TEX_ROOT + "slider_handle_hover.png", 8, 16, 2))
-            .texture(ThemeSlot.CHECKBOX, TextureSpec.nineSlice(TEX_ROOT + "checkbox.png", 16, 16, 2))
-            .texture(ThemeSlot.CHECKBOX_HOVER, TextureSpec.nineSlice(TEX_ROOT + "checkbox_hover.png", 16, 16, 2))
-            .texture(ThemeSlot.CHECKBOX_CHECKED, TextureSpec.nineSlice(TEX_ROOT + "checkbox_checked.png", 16, 16, 2))
-            .texture(ThemeSlot.CHECKBOX_CHECKED_HOVER, TextureSpec.nineSlice(TEX_ROOT + "checkbox_checked_hover.png", 16, 16, 2))
-            .texture(ThemeSlot.TOOLTIP, TextureSpec.nineSlice(TEX_ROOT + "tooltip.png", 16, 16, 2))
+            .texture(ThemeSlot.BUTTON, TextureSpec.nineSlice(VANILLA_TEX_ROOT + "button.png", 200, 20, 3))
+            .texture(ThemeSlot.BUTTON_HOVER, TextureSpec.nineSlice(VANILLA_TEX_ROOT + "button_hover.png", 200, 20, 3))
+            .texture(ThemeSlot.BUTTON_DISABLED, TextureSpec.nineSlice(VANILLA_TEX_ROOT + "button_disabled.png", 200, 20, 3))
+            .texture(ThemeSlot.ICON_BUTTON, TextureSpec.nineSlice(VANILLA_TEX_ROOT + "icon_button.png", 16, 16, 2))
+            .texture(ThemeSlot.ICON_BUTTON_HOVER, TextureSpec.nineSlice(VANILLA_TEX_ROOT + "icon_button_hover.png", 16, 16, 2))
+            .texture(ThemeSlot.ICON_BUTTON_SELECTED, TextureSpec.nineSlice(VANILLA_TEX_ROOT + "icon_button_selected.png", 16, 16, 2))
+            .texture(ThemeSlot.ICON_BUTTON_SELECTED_HOVER, TextureSpec.nineSlice(VANILLA_TEX_ROOT + "icon_button_selected_hover.png", 16, 16, 2))
+            .texture(ThemeSlot.ICON_BUTTON_DISABLED, TextureSpec.nineSlice(VANILLA_TEX_ROOT + "icon_button_disabled.png", 16, 16, 2))
+            .texture(ThemeSlot.INPUT, TextureSpec.nineSlice(VANILLA_TEX_ROOT + "input.png", 18, 16, 2))
+            .texture(ThemeSlot.INPUT_FOCUS, TextureSpec.nineSlice(VANILLA_TEX_ROOT + "input_focus.png", 18, 16, 2))
+            .texture(ThemeSlot.SCROLLBAR_TRACK, TextureSpec.nineSlice(VANILLA_TEX_ROOT + "scrollbar_track.png", 12, 18, 1))
+            .texture(ThemeSlot.SCROLLBAR_THUMB, TextureSpec.full(VANILLA_TEX_ROOT + "scrollbar_thumb.png", 12, 15))
+            .texture(ThemeSlot.SCROLLBAR_THUMB_DISABLED, TextureSpec.full(VANILLA_TEX_ROOT + "scrollbar_thumb_disabled.png", 12, 15))
+            .texture(ThemeSlot.PROGRESS_TRACK, TextureSpec.nineSlice(VANILLA_TEX_ROOT + "progress_track.png", 20, 10, 1))
+            .texture(ThemeSlot.PROGRESS_FILL, TextureSpec.nineSlice(VANILLA_TEX_ROOT + "progress_fill.png", 18, 8, 1))
+            .texture(ThemeSlot.SLIDER_TRACK, TextureSpec.nineSlice(VANILLA_TEX_ROOT + "slider_track.png", 200, 20, 2))
+            .texture(ThemeSlot.SLIDER_TRACK_HOVER, TextureSpec.nineSlice(VANILLA_TEX_ROOT + "slider_track_hover.png", 16, 16, 2))
+            .texture(ThemeSlot.SLIDER_HANDLE, TextureSpec.nineSlice(VANILLA_TEX_ROOT + "slider_handle.png", 8, 16, 2))
+            .texture(ThemeSlot.SLIDER_HANDLE_HOVER, TextureSpec.nineSlice(VANILLA_TEX_ROOT + "slider_handle_hover.png", 8, 16, 2))
+            .texture(ThemeSlot.CHECKBOX, TextureSpec.nineSlice(VANILLA_TEX_ROOT + "checkbox.png", 16, 16, 2))
+            .texture(ThemeSlot.CHECKBOX_HOVER, TextureSpec.nineSlice(VANILLA_TEX_ROOT + "checkbox_hover.png", 16, 16, 2))
+            .texture(ThemeSlot.CHECKBOX_CHECKED, TextureSpec.nineSlice(VANILLA_TEX_ROOT + "checkbox_checked.png", 16, 16, 2))
+            .texture(ThemeSlot.CHECKBOX_CHECKED_HOVER, TextureSpec.nineSlice(VANILLA_TEX_ROOT + "checkbox_checked_hover.png", 16, 16, 2))
+            .texture(ThemeSlot.TOOLTIP, TextureSpec.nineSlice(VANILLA_TEX_ROOT + "tooltip.png", 16, 16, 2))
             .tint(ThemeSlot.PROGRESS_FILL, 0xFF39C5BB)
             .build();
 
@@ -194,54 +237,168 @@ public final class UITheme {
             .slotColors(0xFF1D2026, 0xFF111317, 0xFF3C424D)
             .buttonColors(0xFF3B404A, 0xFF4B5260, 0xFF2F5D7C, 0xFF272A30, 0xFFE8EDF5, 0xFF777E8A)
             .textColors(0xFFE2E6EE, 0xFF9AA3B2)
+            .semanticTextColors(0xFF777E8A, 0xFF66B2FF, 0xFF5AE68A, 0xFFFFD166, 0xFFFF6B6B, 0xFFE6EEF4)
             .inputColors(0xFF14161A, 0xFF4B5260, 0xFF66B2FF, 0xFFF0F4FA, 0xFF6B7380)
             .progressColors(0xFF181B20, 0xFF39C5BB)
             .overlayColors(0x66000000, 0x99000000, 0xF212151C, 0xFF3D7EA6, 0xFFF2F6FC, 0xFFA2AEBF)
             .build();
 
-    /** Endless Tech signature deep navy & cyan-teal industrial theme derived via tinting. */
-    public static final UITheme ENDLESS_TECH = builder("endless_tech", "Endless Tech")
-            .parent(VANILLA)
-            .tintPanelGroup(0xFF2F455E)
-            .tint(ThemeSlot.TAB_INACTIVE, 0xFF233447)
-            .tint(ThemeSlot.LEFT_TAB_INACTIVE, 0xFF233447)
-            .tint(ThemeSlot.SLOT, 0xFF2B4057)
-            .tint(ThemeSlot.FLUID_SLOT, 0xFF2B4057)
-            .tint(ThemeSlot.SCROLLBAR_TRACK, 0xFF26384C)
-            .tint(ThemeSlot.SCROLLBAR_THUMB, 0xFFFFFFFF)
-            .tint(ThemeSlot.SCROLLBAR_THUMB_DISABLED, 0xFFFFFFFF)
-            .tint(ThemeSlot.BUTTON, 0xFF557FA8)
-            .tint(ThemeSlot.BUTTON_HOVER, 0xFF6D9CC9)
-            .tint(ThemeSlot.BUTTON_DISABLED, 0xFF3A4B5E)
-            .tint(ThemeSlot.ICON_BUTTON, 0xFF3D5C7A)
-            .tint(ThemeSlot.ICON_BUTTON_HOVER, 0xFF4F769C)
-            .tint(ThemeSlot.ICON_BUTTON_SELECTED, 0xFF2EB5AA)
-            .tint(ThemeSlot.ICON_BUTTON_SELECTED_HOVER, 0xFF45D1C5)
-            .tint(ThemeSlot.ICON_BUTTON_DISABLED, 0xFF2B3846)
-            .tint(ThemeSlot.INPUT, 0xFF638BB0)
-            .tint(ThemeSlot.INPUT_FOCUS, 0xFF39C5BB)
-            .tint(ThemeSlot.PROGRESS_TRACK, 0xFF344B63)
-            .tint(ThemeSlot.PROGRESS_FILL, 0xFF2EC4B6)
-            .tint(ThemeSlot.SLIDER_TRACK, 0xFF2B3846)
-            .tint(ThemeSlot.SLIDER_TRACK_HOVER, 0xFF39C5BB)
-            .tint(ThemeSlot.SLIDER_HANDLE, 0xFF3D5C7A)
-            .tint(ThemeSlot.SLIDER_HANDLE_HOVER, 0xFF4F769C)
-            .tint(ThemeSlot.CHECKBOX, 0xFFD0E4F0)
-            .tint(ThemeSlot.CHECKBOX_HOVER, 0xFFFFFFFF)
-            .tint(ThemeSlot.CHECKBOX_CHECKED, 0xFF39C5BB)
-            .tint(ThemeSlot.CHECKBOX_CHECKED_HOVER, 0xFF6CE6DC)
-            .tint(ThemeSlot.TOOLTIP, 0xFF6CE6DC)
-            .panelColors(0xFF1C2430, 0xFF34465E, 0xFF0F141C, 0xFF070A0F, 0xFF141B24)
-            .slotColors(0xFF121821, 0xFF090D12, 0xFF2B3B50)
-            .buttonColors(0xFF253244, 0xFF31445C, 0xFF1E6E6B, 0xFF1A2029, 0xFFE8F6F8, 0xFF697B8C)
-            .textColors(0xFFD8ECF0, 0xFF8AA4B5)
-            .inputColors(0xFF0C1118, 0xFF32465C, 0xFF39C5BB, 0xFFEAF9FA, 0xFF5A7184)
-            .progressColors(0xFF0E141C, 0xFF2EC4B6)
-            .overlayColors(0x66060A10, 0x9904070C, 0xF40B131D, 0xFF2EC4B6, 0xFFEAF9FA, 0xFF8EB6C2)
+    /** Crisp sharp-corner light industrial theme inspired by GTO / AE-UI LightMode (2px bottom lip + ice-blue hover + 1px press). */
+    public static final UITheme MODERN = configureSharpTextures(builder("modern", "Modern"), MODERN_TEX_ROOT)
+            .panelMetrics(2, 4, 4)
+            .textShadows(false, false)
+            .buttonHoverTextShadow(false)
+            .buttonPressedTextShadow(false)
+            .buttonTextOffsetY(-1)
+            .buttonHoverOffsetY(-1)
+            .buttonPressedOffsetY(0)
+            .slotHighlightOutset(1)
+            .scrollbarMetrics(1, 10, 15)
+            .inputPadding(4)
+            .inactiveTabInset(2)
+            .panelColors(0xFFCBCCD4, 0xFFF2F2F2, 0xFF878FA5, 0xFF413F54, 0xFFA8ACBA)
+            .slotColors(0xFFADB0C4, 0xFF9A9FB4, 0xFFF2F2F2)
+            .buttonColors(0xFFC4C7D2, 0xFF9CD3FF, 0xFF4F8BC4, 0xFF696D88, 0xFF403E53, 0xFF3E4154)
+            .buttonStateTextColors(0xFF1D2436, 0xFFFFFFFF)
+            .iconColors(0xFF403E53, 0xFF3E4154)
+            .textColors(0xFF403E53, 0xFF5A5E72)
+            .semanticTextColors(0xFF74788E, 0xFF2368B8, 0xFF1F7A3E, 0xFFA86200, 0xFFC62828, 0xFFE6EEF4)
+            .inputColors(0xFF1F222C, 0xFF6D7388, 0xFF4A9AE6, 0xFFEAF0F8, 0xFF7D8599)
+            .inputSelection(0x883A86C8)
+            .progressColors(0xFF878FA5, 0xFF3A86C8)
+            .overlayColors(0x55000000, 0x88000000, 0xF21B1E28, 0xFF5BA9EB, 0xFFF2F6FC, 0xFFA8B4C8)
             .build();
 
+    /** Crisp sharp-corner dark industrial theme inspired by GTO / AE-UI DarkMode (2px bottom lip + ice-blue hover + 1px press). */
+    public static final UITheme MODERN_DARK = configureSharpTextures(builder("modern_dark", "Modern Dark"), MODERN_DARK_TEX_ROOT)
+            .panelMetrics(2, 4, 4)
+            .textShadows(false, true)
+            .buttonHoverTextShadow(false)
+            .buttonPressedTextShadow(false)
+            .buttonTextOffsetY(-1)
+            .buttonHoverOffsetY(-1)
+            .buttonPressedOffsetY(0)
+            .slotHighlightOutset(1)
+            .scrollbarMetrics(1, 10, 15)
+            .inputPadding(4)
+            .inactiveTabInset(2)
+            .panelColors(0xFF42434B, 0xFF8E8E8E, 0xFF1D2029, 0xFF0A090E, 0xFF2E3039)
+            .slotColors(0xFF2D2F3C, 0xFF242631, 0xFF8E8E8E)
+            .buttonColors(0xFF2B2E3B, 0xFF9CD3FF, 0xFF2C567A, 0xFF14151D, 0xFFECEEF5, 0xFF565A6B)
+            .buttonStateTextColors(0xFF0A090E, 0xFFF2F8FF)
+            .iconColors(0xFFDCE0EC, 0xFF565A6B)
+            .textColors(0xFFE6E8F0, 0xFFA2A6B5)
+            .semanticTextColors(0xFF74798A, 0xFF7EC4F8, 0xFF5AE68A, 0xFFFFD166, 0xFFFF6B6B, 0xFFE6EEF4)
+            .inputColors(0xFF181A22, 0xFF6B6E7A, 0xFF9CD3FF, 0xFFF0F4FA, 0xFF74798A)
+            .inputSelection(0x885DB4F5)
+            .progressColors(0xFF14151D, 0xFF5DB4F5)
+            .overlayColors(0x6606070B, 0x99050609, 0xF412141C, 0xFF7EC4F8, 0xFFF2F6FC, 0xFFA2A8B8)
+            .build();
+
+    /** Symmetric flat sharp-corner light industrial theme (same palette as {@link #MODERN}, without the 2px bottom lip). */
+    public static final UITheme MODERN_CLEAN = configureCleanOverrides(
+            builder("modern_clean", "Modern Clean").parent(MODERN),
+            MODERN_CLEAN_TEX_ROOT
+    )
+            .panelMetrics(2, 4, 4)
+            .buttonTextOffsetY(0)
+            .buttonHoverOffsetY(0)
+            .buttonPressedOffsetY(0)
+            .build();
+
+    /** Symmetric flat sharp-corner dark industrial theme (same palette as {@link #MODERN_DARK}, without the 2px bottom lip). */
+    public static final UITheme MODERN_DARK_CLEAN = configureCleanOverrides(
+            builder("modern_dark_clean", "Modern Dark Clean").parent(MODERN_DARK),
+            MODERN_DARK_CLEAN_TEX_ROOT
+    )
+            .panelMetrics(2, 4, 4)
+            .buttonTextOffsetY(0)
+            .buttonHoverOffsetY(0)
+            .buttonPressedOffsetY(0)
+            .build();
+
+    private static Builder configureCleanOverrides(Builder b, String root) {
+        return b
+                .texture(ThemeSlot.PANEL, TextureSpec.nineSlice(root + "panel.png", 16, 16, 2))
+                .texture(ThemeSlot.TAB_INACTIVE_PANEL, TextureSpec.nineSlice(root + "tab_inactive.png", 16, 16, 2))
+                .texture(ThemeSlot.INNER_CORNER_TL, TextureSpec.full(root + "inner_corner_tl.png", 4, 4))
+                .texture(ThemeSlot.INNER_CORNER_TR, TextureSpec.full(root + "inner_corner_tr.png", 4, 4))
+                .texture(ThemeSlot.INNER_CORNER_BL, TextureSpec.full(root + "inner_corner_bl.png", 4, 4))
+                .texture(ThemeSlot.INNER_CORNER_BR, TextureSpec.full(root + "inner_corner_br.png", 4, 4))
+                .texture(ThemeSlot.BUTTON, TextureSpec.nineSlice(root + "button.png", 32, 20, 2))
+                .texture(ThemeSlot.BUTTON_HOVER, TextureSpec.nineSlice(root + "button_hover.png", 32, 20, 2))
+                .texture(ThemeSlot.BUTTON_PRESSED, TextureSpec.nineSlice(root + "button_pressed.png", 32, 20, 2))
+                .texture(ThemeSlot.BUTTON_SELECTED, TextureSpec.nineSlice(root + "button_selected.png", 32, 20, 2))
+                .texture(ThemeSlot.BUTTON_SELECTED_HOVER, TextureSpec.nineSlice(root + "button_selected_hover.png", 32, 20, 2))
+                .texture(ThemeSlot.ICON_BUTTON, TextureSpec.nineSlice(root + "icon_button.png", 16, 16, 2))
+                .texture(ThemeSlot.ICON_BUTTON_HOVER, TextureSpec.nineSlice(root + "icon_button_hover.png", 16, 16, 2))
+                .texture(ThemeSlot.ICON_BUTTON_PRESSED, TextureSpec.nineSlice(root + "icon_button_pressed.png", 16, 16, 2))
+                .texture(ThemeSlot.ICON_BUTTON_SELECTED, TextureSpec.nineSlice(root + "icon_button_selected.png", 16, 16, 2))
+                .texture(ThemeSlot.ICON_BUTTON_SELECTED_HOVER, TextureSpec.nineSlice(root + "icon_button_selected_hover.png", 16, 16, 2))
+                .texture(ThemeSlot.TOGGLE_ON, TextureSpec.nineSlice(root + "toggle_on.png", 32, 20, 2))
+                .texture(ThemeSlot.TOGGLE_ON_HOVER, TextureSpec.nineSlice(root + "toggle_on_hover.png", 32, 20, 2))
+                .texture(ThemeSlot.ICON_TOGGLE_ON, TextureSpec.nineSlice(root + "icon_toggle_on.png", 16, 16, 2))
+                .texture(ThemeSlot.ICON_TOGGLE_ON_HOVER, TextureSpec.nineSlice(root + "icon_toggle_on_hover.png", 16, 16, 2))
+                .texture(ThemeSlot.SCROLLBAR_THUMB, TextureSpec.full(root + "scrollbar_thumb.png", 10, 15))
+                .texture(ThemeSlot.SLIDER_HANDLE, TextureSpec.nineSlice(root + "slider_handle.png", 8, 16, 2))
+                .texture(ThemeSlot.SLIDER_HANDLE_HOVER, TextureSpec.nineSlice(root + "slider_handle_hover.png", 8, 16, 2));
+    }
+
+    private static Builder configureSharpTextures(Builder b, String root) {
+        return b
+                .texture(ThemeSlot.PANEL, TextureSpec.nineSlice(root + "panel.png", 16, 16, 2, 2, 2, 4))
+                .texture(ThemeSlot.TAB_INACTIVE_PANEL, TextureSpec.nineSlice(root + "tab_inactive.png", 16, 16, 2, 2, 2, 4))
+                .texture(ThemeSlot.INNER_CORNER_TL, TextureSpec.full(root + "inner_corner_tl.png", 4, 4))
+                .texture(ThemeSlot.INNER_CORNER_TR, TextureSpec.full(root + "inner_corner_tr.png", 4, 4))
+                .texture(ThemeSlot.INNER_CORNER_BL, TextureSpec.full(root + "inner_corner_bl.png", 4, 4))
+                .texture(ThemeSlot.INNER_CORNER_BR, TextureSpec.full(root + "inner_corner_br.png", 4, 4))
+                .texture(ThemeSlot.SLOT, TextureSpec.nineSlice(root + "slot.png", 18, 18, 1, 2, 1, 1))
+                .texture(ThemeSlot.FLUID_SLOT, TextureSpec.nineSlice(root + "fluid_slot.png", 18, 18, 1, 2, 1, 1))
+                .texture(ThemeSlot.SLOT_HIGHLIGHT_BACK, TextureSpec.nineSlice(root + "slot_highlight_back.png", 18, 18, 1))
+                .texture(ThemeSlot.SLOT_HIGHLIGHT_FRONT, TextureSpec.nineSlice(root + "slot_highlight_front.png", 18, 18, 1))
+                .texture(ThemeSlot.DRAG_TARGET_HIGHLIGHT, TextureSpec.nineSlice(root + "drag_target_highlight.png", 18, 18, 2))
+                .texture(ThemeSlot.BUTTON, TextureSpec.nineSlice(root + "button.png", 32, 20, 2, 2, 2, 4))
+                .texture(ThemeSlot.BUTTON_HOVER, TextureSpec.nineSlice(root + "button_hover.png", 32, 20, 2, 2, 2, 4))
+                .texture(ThemeSlot.BUTTON_PRESSED, TextureSpec.nineSlice(root + "button_pressed.png", 32, 20, 2, 3, 2, 3))
+                .texture(ThemeSlot.BUTTON_SELECTED, TextureSpec.nineSlice(root + "button_selected.png", 32, 20, 2, 2, 2, 4))
+                .texture(ThemeSlot.BUTTON_SELECTED_HOVER, TextureSpec.nineSlice(root + "button_selected_hover.png", 32, 20, 2, 2, 2, 4))
+                .texture(ThemeSlot.BUTTON_DISABLED, TextureSpec.nineSlice(root + "button_disabled.png", 32, 20, 2, 2, 2, 2))
+                .texture(ThemeSlot.ICON_BUTTON, TextureSpec.nineSlice(root + "icon_button.png", 16, 16, 2, 2, 2, 4))
+                .texture(ThemeSlot.ICON_BUTTON_HOVER, TextureSpec.nineSlice(root + "icon_button_hover.png", 16, 16, 2, 2, 2, 4))
+                .texture(ThemeSlot.ICON_BUTTON_PRESSED, TextureSpec.nineSlice(root + "icon_button_pressed.png", 16, 16, 2, 3, 2, 3))
+                .texture(ThemeSlot.ICON_BUTTON_SELECTED, TextureSpec.nineSlice(root + "icon_button_selected.png", 16, 16, 2, 2, 2, 4))
+                .texture(ThemeSlot.ICON_BUTTON_SELECTED_HOVER, TextureSpec.nineSlice(root + "icon_button_selected_hover.png", 16, 16, 2, 2, 2, 4))
+                .texture(ThemeSlot.ICON_BUTTON_DISABLED, TextureSpec.nineSlice(root + "icon_button_disabled.png", 16, 16, 2, 2, 2, 2))
+                .texture(ThemeSlot.TOGGLE_ON, TextureSpec.nineSlice(root + "toggle_on.png", 32, 20, 2, 3, 2, 3))
+                .texture(ThemeSlot.TOGGLE_ON_HOVER, TextureSpec.nineSlice(root + "toggle_on_hover.png", 32, 20, 2, 3, 2, 3))
+                .texture(ThemeSlot.ICON_TOGGLE_ON, TextureSpec.nineSlice(root + "icon_toggle_on.png", 16, 16, 2, 3, 2, 3))
+                .texture(ThemeSlot.ICON_TOGGLE_ON_HOVER, TextureSpec.nineSlice(root + "icon_toggle_on_hover.png", 16, 16, 2, 3, 2, 3))
+                .texture(ThemeSlot.INPUT, TextureSpec.nineSlice(root + "input.png", 18, 16, 1, 2, 1, 1))
+                .texture(ThemeSlot.INPUT_FOCUS, TextureSpec.nineSlice(root + "input_focus.png", 18, 16, 1, 2, 1, 1))
+                .texture(ThemeSlot.DISPLAY_PANEL, TextureSpec.nineSlice(root + "display_panel.png", 18, 18, 1, 3, 1, 1))
+                .texture(ThemeSlot.INSET_PANEL, TextureSpec.nineSlice(root + "inset_panel.png", 16, 16, 1))
+                .texture(ThemeSlot.DROPDOWN_OPTION_HOVER, TextureSpec.nineSlice(root + "dropdown_option_hover.png", 16, 12, 1))
+                .texture(ThemeSlot.DROPDOWN_OPTION_SELECTED, TextureSpec.nineSlice(root + "dropdown_option_selected.png", 16, 12, 1))
+                .texture(ThemeSlot.SCROLLBAR_TRACK, TextureSpec.nineSlice(root + "scrollbar_track.png", 12, 18, 1, 2, 1, 1))
+                .texture(ThemeSlot.SCROLLBAR_THUMB, TextureSpec.full(root + "scrollbar_thumb.png", 10, 15))
+                .texture(ThemeSlot.SCROLLBAR_THUMB_DISABLED, TextureSpec.full(root + "scrollbar_thumb_disabled.png", 10, 15))
+                .texture(ThemeSlot.PROGRESS_TRACK, TextureSpec.nineSlice(root + "progress_track.png", 20, 10, 1, 2, 1, 1))
+                .texture(ThemeSlot.PROGRESS_FILL, TextureSpec.nineSlice(root + "progress_fill.png", 18, 8, 1))
+                .texture(ThemeSlot.SLIDER_TRACK, TextureSpec.nineSlice(root + "slider_track.png", 20, 16, 1, 2, 1, 1))
+                .texture(ThemeSlot.SLIDER_TRACK_HOVER, TextureSpec.nineSlice(root + "slider_track_hover.png", 20, 16, 1, 2, 1, 1))
+                .texture(ThemeSlot.SLIDER_HANDLE, TextureSpec.nineSlice(root + "slider_handle.png", 8, 16, 2, 2, 2, 4))
+                .texture(ThemeSlot.SLIDER_HANDLE_HOVER, TextureSpec.nineSlice(root + "slider_handle_hover.png", 8, 16, 2, 2, 2, 4))
+                .texture(ThemeSlot.SLIDER_HANDLE_DISABLED, TextureSpec.nineSlice(root + "slider_handle_disabled.png", 8, 16, 2, 2, 2, 2))
+                .texture(ThemeSlot.CHECKBOX, TextureSpec.full(root + "checkbox.png", 16, 16))
+                .texture(ThemeSlot.CHECKBOX_HOVER, TextureSpec.full(root + "checkbox_hover.png", 16, 16))
+                .texture(ThemeSlot.CHECKBOX_CHECKED, TextureSpec.full(root + "checkbox_checked.png", 16, 16))
+                .texture(ThemeSlot.CHECKBOX_CHECKED_HOVER, TextureSpec.full(root + "checkbox_checked_hover.png", 16, 16))
+                .texture(ThemeSlot.CHECKBOX_DISABLED, TextureSpec.full(root + "checkbox_disabled.png", 16, 16))
+                .texture(ThemeSlot.TOOLTIP, TextureSpec.nineSlice(root + "tooltip.png", 16, 16, 2));
+    }
+
     private static final Map<String, UITheme> REGISTRY = new LinkedHashMap<>();
-    private static final State<UITheme> GLOBAL_THEME = State.of(VANILLA);
+    private static final State<UITheme> GLOBAL_THEME = State.of(MODERN_CLEAN);
 
     static {
         resetToBuiltins();
@@ -251,7 +408,10 @@ public final class UITheme {
         REGISTRY.clear();
         REGISTRY.put(VANILLA.id(), VANILLA);
         REGISTRY.put(DARK.id(), DARK);
-        REGISTRY.put(ENDLESS_TECH.id(), ENDLESS_TECH);
+        REGISTRY.put(MODERN.id(), MODERN);
+        REGISTRY.put(MODERN_DARK.id(), MODERN_DARK);
+        REGISTRY.put(MODERN_CLEAN.id(), MODERN_CLEAN);
+        REGISTRY.put(MODERN_DARK_CLEAN.id(), MODERN_DARK_CLEAN);
     }
 
     public static void register(UITheme theme) {
@@ -361,14 +521,42 @@ public final class UITheme {
     public int buttonSelectedBg() { return buttonSelectedBg; }
     public int buttonDisabledBg() { return buttonDisabledBg; }
     public int buttonText() { return buttonText; }
+    public int buttonHoverText() { return buttonHoverText; }
+    public int buttonPressedText() { return buttonPressedText; }
+    public int buttonSelectedText() { return buttonSelectedText; }
     public int buttonDisabledText() { return buttonDisabledText; }
+    public int iconColor() { return iconColor; }
+    public int iconDisabledColor() { return iconDisabledColor; }
     public int textPrimary() { return textPrimary; }
     public int textSecondary() { return textSecondary; }
+    public int textMuted() { return textMuted; }
+    public int textAccent() { return textAccent; }
+    public int textSuccess() { return textSuccess; }
+    public int textWarning() { return textWarning; }
+    public int textDanger() { return textDanger; }
+    public int textOnDark() { return textOnDark; }
+
+    /** Resolves a semantic {@link ThemeTextColor} role to its concrete ARGB value in this theme. */
+    public int textColor(ThemeTextColor role) {
+        if (role == null) return textPrimary;
+        return switch (role) {
+            case PRIMARY -> textPrimary;
+            case SECONDARY -> textSecondary;
+            case MUTED -> textMuted;
+            case ACCENT -> textAccent;
+            case SUCCESS -> textSuccess;
+            case WARNING -> textWarning;
+            case DANGER -> textDanger;
+            case ON_ACCENT -> buttonSelectedText;
+            case ON_DARK -> textOnDark;
+        };
+    }
     public int inputBg() { return inputBg; }
     public int inputBorder() { return inputBorder; }
     public int inputFocusBorder() { return inputFocusBorder; }
     public int inputText() { return inputText; }
     public int inputPlaceholder() { return inputPlaceholder; }
+    public int inputSelection() { return inputSelection; }
     public int progressTrack() { return progressTrack; }
     public int progressFill() { return progressFill; }
     public int popoverBackdrop() { return popoverBackdrop; }
@@ -385,6 +573,11 @@ public final class UITheme {
     public int earPadding() { return earPadding; }
     public boolean panelTextShadow() { return panelTextShadow; }
     public boolean buttonTextShadow() { return buttonTextShadow; }
+    public boolean buttonHoverTextShadow() { return buttonHoverTextShadow; }
+    public boolean buttonPressedTextShadow() { return buttonPressedTextShadow; }
+    public int buttonTextOffsetY() { return buttonTextOffsetY; }
+    public int buttonHoverOffsetY() { return buttonHoverOffsetY; }
+    public int buttonPressedOffsetY() { return buttonPressedOffsetY; }
     public int slotHighlightOutset() { return slotHighlightOutset; }
     public int scrollbarTrackPadding() { return scrollbarTrackPadding; }
     public int scrollbarThumbWidth() { return scrollbarThumbWidth; }
@@ -413,14 +606,26 @@ public final class UITheme {
         private int buttonSelectedBg = 0xFF6E7F91;
         private int buttonDisabledBg = 0xFF5A5A5A;
         private int buttonText = 0xFFFFFFFF;
+        private Integer buttonHoverText = null;
+        private Integer buttonPressedText = null;
+        private Integer buttonSelectedText = null;
         private int buttonDisabledText = 0xFFA0A0A0;
+        private Integer iconColor = null;
+        private Integer iconDisabledColor = null;
         private int textPrimary = 0xFF404040;
         private int textSecondary = 0xFF606060;
+        private int textMuted = 0xFF787878;
+        private int textAccent = 0xFF1D5FA8;
+        private int textSuccess = 0xFF1F7A3E;
+        private int textWarning = 0xFFA86200;
+        private int textDanger = 0xFFC62828;
+        private int textOnDark = 0xFFE6EEF4;
         private int inputBg = 0xFF000000;
         private int inputBorder = 0xFFA0A0A0;
         private int inputFocusBorder = 0xFFFFFFFF;
         private int inputText = 0xFFE0E0E0;
         private int inputPlaceholder = 0xFF707070;
+        private int inputSelection = 0x802F72A8;
         private int progressTrack = 0xFF373737;
         private int progressFill = 0xFF39C5BB;
         private int popoverBackdrop = 0x55000000;
@@ -435,6 +640,11 @@ public final class UITheme {
         private int earPadding = 4;
         private boolean panelTextShadow = false;
         private boolean buttonTextShadow = true;
+        private Boolean buttonHoverTextShadow = null;
+        private Boolean buttonPressedTextShadow = null;
+        private int buttonTextOffsetY = 0;
+        private Integer buttonHoverOffsetY = null;
+        private Integer buttonPressedOffsetY = null;
         private int slotHighlightOutset = 4;
         private int scrollbarTrackPadding = 1;
         private int scrollbarThumbWidth = 12;
@@ -474,14 +684,26 @@ public final class UITheme {
             this.buttonSelectedBg = parent.buttonSelectedBg;
             this.buttonDisabledBg = parent.buttonDisabledBg;
             this.buttonText = parent.buttonText;
+            this.buttonHoverText = parent.buttonHoverText == parent.buttonText ? null : parent.buttonHoverText;
+            this.buttonPressedText = parent.buttonPressedText == parent.buttonHoverText ? null : parent.buttonPressedText;
+            this.buttonSelectedText = parent.buttonSelectedText == parent.buttonText ? null : parent.buttonSelectedText;
             this.buttonDisabledText = parent.buttonDisabledText;
+            this.iconColor = parent.iconColor == parent.buttonText ? null : parent.iconColor;
+            this.iconDisabledColor = parent.iconDisabledColor == parent.buttonDisabledText ? null : parent.iconDisabledColor;
             this.textPrimary = parent.textPrimary;
             this.textSecondary = parent.textSecondary;
+            this.textMuted = parent.textMuted;
+            this.textAccent = parent.textAccent;
+            this.textSuccess = parent.textSuccess;
+            this.textWarning = parent.textWarning;
+            this.textDanger = parent.textDanger;
+            this.textOnDark = parent.textOnDark;
             this.inputBg = parent.inputBg;
             this.inputBorder = parent.inputBorder;
             this.inputFocusBorder = parent.inputFocusBorder;
             this.inputText = parent.inputText;
             this.inputPlaceholder = parent.inputPlaceholder;
+            this.inputSelection = parent.inputSelection;
             this.progressTrack = parent.progressTrack;
             this.progressFill = parent.progressFill;
             this.popoverBackdrop = parent.popoverBackdrop;
@@ -495,6 +717,11 @@ public final class UITheme {
             this.earPadding = parent.earPadding;
             this.panelTextShadow = parent.panelTextShadow;
             this.buttonTextShadow = parent.buttonTextShadow;
+            this.buttonHoverTextShadow = parent.buttonHoverTextShadow == parent.buttonTextShadow ? null : parent.buttonHoverTextShadow;
+            this.buttonPressedTextShadow = parent.buttonPressedTextShadow == parent.buttonHoverTextShadow ? null : parent.buttonPressedTextShadow;
+            this.buttonTextOffsetY = parent.buttonTextOffsetY;
+            this.buttonHoverOffsetY = parent.buttonHoverOffsetY == parent.buttonTextOffsetY ? null : parent.buttonHoverOffsetY;
+            this.buttonPressedOffsetY = parent.buttonPressedOffsetY == parent.buttonHoverOffsetY ? null : parent.buttonPressedOffsetY;
             this.slotHighlightOutset = parent.slotHighlightOutset;
             this.scrollbarTrackPadding = parent.scrollbarTrackPadding;
             this.scrollbarThumbWidth = parent.scrollbarThumbWidth;
@@ -642,11 +869,65 @@ public final class UITheme {
             return this;
         }
 
+        public Builder buttonHoverText(int argb) {
+            this.buttonHoverText = argb;
+            return this;
+        }
+
+        public Builder buttonPressedText(int argb) {
+            this.buttonPressedText = argb;
+            return this;
+        }
+
+        public Builder buttonSelectedText(int argb) {
+            this.buttonSelectedText = argb;
+            return this;
+        }
+
+        public Builder buttonStateTextColors(int hoverText, int selectedText) {
+            this.buttonHoverText = hoverText;
+            this.buttonSelectedText = selectedText;
+            return this;
+        }
+
+        public Builder iconColor(int argb) {
+            this.iconColor = argb;
+            return this;
+        }
+
+        public Builder iconDisabledColor(int argb) {
+            this.iconDisabledColor = argb;
+            return this;
+        }
+
+        public Builder iconColors(int normal, int disabled) {
+            this.iconColor = normal;
+            this.iconDisabledColor = disabled;
+            return this;
+        }
+
         public Builder textColors(int primary, int secondary) {
             this.textPrimary = primary;
             this.textSecondary = secondary;
             return this;
         }
+
+        public Builder semanticTextColors(int muted, int accent, int success, int warning, int danger, int onDark) {
+            this.textMuted = muted;
+            this.textAccent = accent;
+            this.textSuccess = success;
+            this.textWarning = warning;
+            this.textDanger = danger;
+            this.textOnDark = onDark;
+            return this;
+        }
+
+        public Builder textMuted(int argb) { this.textMuted = argb; return this; }
+        public Builder textAccent(int argb) { this.textAccent = argb; return this; }
+        public Builder textSuccess(int argb) { this.textSuccess = argb; return this; }
+        public Builder textWarning(int argb) { this.textWarning = argb; return this; }
+        public Builder textDanger(int argb) { this.textDanger = argb; return this; }
+        public Builder textOnDark(int argb) { this.textOnDark = argb; return this; }
 
         public Builder inputColors(int bg, int border, int focusBorder, int text, int placeholder) {
             this.inputBg = bg;
@@ -654,6 +935,11 @@ public final class UITheme {
             this.inputFocusBorder = focusBorder;
             this.inputText = text;
             this.inputPlaceholder = placeholder;
+            return this;
+        }
+
+        public Builder inputSelection(int argb) {
+            this.inputSelection = argb;
             return this;
         }
 
@@ -688,14 +974,26 @@ public final class UITheme {
                 case "buttonSelectedBg" -> this.buttonSelectedBg = argb;
                 case "buttonDisabledBg" -> this.buttonDisabledBg = argb;
                 case "buttonText" -> this.buttonText = argb;
+                case "buttonHoverText" -> this.buttonHoverText = argb;
+                case "buttonPressedText" -> this.buttonPressedText = argb;
+                case "buttonSelectedText" -> this.buttonSelectedText = argb;
                 case "buttonDisabledText" -> this.buttonDisabledText = argb;
+                case "iconColor" -> this.iconColor = argb;
+                case "iconDisabledColor" -> this.iconDisabledColor = argb;
                 case "textPrimary" -> this.textPrimary = argb;
                 case "textSecondary" -> this.textSecondary = argb;
+                case "textMuted" -> this.textMuted = argb;
+                case "textAccent" -> this.textAccent = argb;
+                case "textSuccess" -> this.textSuccess = argb;
+                case "textWarning" -> this.textWarning = argb;
+                case "textDanger" -> this.textDanger = argb;
+                case "textOnDark" -> this.textOnDark = argb;
                 case "inputBg" -> this.inputBg = argb;
                 case "inputBorder" -> this.inputBorder = argb;
                 case "inputFocusBorder" -> this.inputFocusBorder = argb;
                 case "inputText" -> this.inputText = argb;
                 case "inputPlaceholder" -> this.inputPlaceholder = argb;
+                case "inputSelection" -> this.inputSelection = argb;
                 case "progressTrack" -> this.progressTrack = argb;
                 case "progressFill" -> this.progressFill = argb;
                 case "popoverBackdrop" -> this.popoverBackdrop = argb;
@@ -735,6 +1033,31 @@ public final class UITheme {
 
         public Builder buttonTextShadow(boolean buttonTextShadow) {
             this.buttonTextShadow = buttonTextShadow;
+            return this;
+        }
+
+        public Builder buttonHoverTextShadow(boolean buttonHoverTextShadow) {
+            this.buttonHoverTextShadow = buttonHoverTextShadow;
+            return this;
+        }
+
+        public Builder buttonPressedTextShadow(boolean buttonPressedTextShadow) {
+            this.buttonPressedTextShadow = buttonPressedTextShadow;
+            return this;
+        }
+
+        public Builder buttonTextOffsetY(int buttonTextOffsetY) {
+            this.buttonTextOffsetY = buttonTextOffsetY;
+            return this;
+        }
+
+        public Builder buttonHoverOffsetY(int buttonHoverOffsetY) {
+            this.buttonHoverOffsetY = buttonHoverOffsetY;
+            return this;
+        }
+
+        public Builder buttonPressedOffsetY(int buttonPressedOffsetY) {
+            this.buttonPressedOffsetY = buttonPressedOffsetY;
             return this;
         }
 
@@ -805,6 +1128,9 @@ public final class UITheme {
                 case "scrollbarThumbHeight" -> this.scrollbarThumbHeight = Math.max(4, value);
                 case "inputPadding" -> inputPadding(value);
                 case "inactiveTabInset" -> inactiveTabInset(value);
+                case "buttonTextOffsetY" -> buttonTextOffsetY(value);
+                case "buttonHoverOffsetY" -> buttonHoverOffsetY(value);
+                case "buttonPressedOffsetY" -> buttonPressedOffsetY(value);
                 default -> {}
             }
             return this;
@@ -815,6 +1141,8 @@ public final class UITheme {
             switch (key) {
                 case "panelTextShadow" -> panelTextShadow(value);
                 case "buttonTextShadow" -> buttonTextShadow(value);
+                case "buttonHoverTextShadow" -> buttonHoverTextShadow(value);
+                case "buttonPressedTextShadow" -> buttonPressedTextShadow(value);
                 case "fluidShowUnit" -> fluidShowUnit(value);
                 case "fluidFormatAmount" -> fluidFormatAmount(value);
                 default -> {}

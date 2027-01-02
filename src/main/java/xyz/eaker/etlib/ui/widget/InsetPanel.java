@@ -5,6 +5,7 @@ import xyz.eaker.etlib.ui.core.Size;
 import xyz.eaker.etlib.ui.core.UIElement;
 import xyz.eaker.etlib.ui.layout.Stack;
 import xyz.eaker.etlib.ui.render.IUICanvas;
+import xyz.eaker.etlib.ui.render.ThemeSlot;
 import xyz.eaker.etlib.ui.render.UITheme;
 
 /**
@@ -114,6 +115,11 @@ public class InsetPanel extends Stack {
     protected void onRender(IUICanvas canvas) {
         if (background != null) return;
         UITheme t = canvas.theme();
+        boolean useDefaultFrame = darkBorderColor == null && lightBorderColor == null
+                && fillColor == 0 && !useThemeSlotBg && borderWidth == 1;
+        if (useDefaultFrame && canvas.drawThemed(ThemeSlot.INSET_PANEL, globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(), effectiveTint())) {
+            return;
+        }
         int fill = useThemeSlotBg ? t.slotBg() : fillColor;
         int dark = darkBorderColor != null ? darkBorderColor : t.slotDark();
         int light = lightBorderColor != null ? lightBorderColor : t.slotLight();

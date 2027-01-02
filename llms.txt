@@ -112,9 +112,9 @@ public class GrinderBlockEntity extends ETManagedBlockEntity implements IETUIHol
   - `ETUIManager` (`open([menuId|menuHandle,] factory, player, data)`), `ETUIFactory<D>`, `ETBlockEntityUIFactory.INSTANCE.open([menuId|menuHandle,] player, pos/be [, side] [, extra])`, `ETPosUIData`
   - `IETUIHolder`, `IETUIBaseHolder<D>`, `IETUIScreen`, `GuiGraphicsCanvas`
   - `ETClientOverlayManager.INSTANCE.registerOverlay(ctx -> UIElement)` + static `hostOccupiedRects(Screen)` / `hoveredHostResource(Screen)` / `hostGhostDropTargets(Screen)`
-  - `ETThemeManager`: reloads `assets/<namespace>/et_themes/<id>.json` on `F3+T`
+  - `ETThemeManager`: reloads `assets/<namespace>/et_themes/<id>.json` on `F3+T` and re-applies `ETThemeConfig` overrides (`etlib-client.toml`, with built-in `ETThemeConfigScreen`)
 
 ### `xyz.eaker.etlib.ui.{core,layout,render,sync,widget}`
 - `ui.core`: `State<T>`, `Computed<T>`, `ObservableList<T>`, `Reactive`, `UIElement`, `UIRoot`, `Align`, `Insets`, `Rect`, `Size`, `Constraints`, `OverlayLayer`, `PopoverPlacement`, `IUIEvent`, `IGhostDropTarget`, `IResourceHoverable`, `DragSession`, `MathExpressionParser`
 - `ui.sync`: `ISyncCodec` (`INT`, `LONG`, `FLOAT`, `DOUBLE`, `BOOLEAN`, `STRING`, `STRING_LIST`, `UNIT`, `enumCodec`), `SyncManager`, `SyncValue`, `SyncAction`, `SlotGroup`, `SyncedTabScope`, `SyncedRowWindow`
-- `ui.render`: `UITheme` (`VANILLA`, `DARK`, `ENDLESS_TECH`, default texture namespace `"etlib:textures/gui/theme/"`), `ThemeSlot`, `TextureSpec`, `IDrawable`, `IUICanvas`
+- `ui.render`: `UITheme` (`VANILLA`, `DARK`, `MODERN`, `MODERN_DARK`, `MODERN_CLEAN`, `MODERN_DARK_CLEAN`, default texture namespace `"etlib:textures/gui/theme/"`), `ETThemeOverrides`, `ThemeSlot`, `TextureSpec`, `IDrawable`, `IUICanvas`

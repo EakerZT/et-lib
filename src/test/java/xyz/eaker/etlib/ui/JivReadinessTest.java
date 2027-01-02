@@ -83,7 +83,7 @@ class JivReadinessTest {
 
         // Top attachment positioned relative to panel top-left
         assertEquals(panel.x() + 60, topBar.globalRect().x());
-        assertEquals(panel.y() - 16 + 3, topBar.globalRect().y());
+        assertEquals(panel.y() - 16 + root.theme().panelOverlap(), topBar.globalRect().y());
 
         // Left-aligned 24x24 tabs with 4px gap start flush with panel.x()
         List<Rect> tabRects = root.occupiedRects().stream()

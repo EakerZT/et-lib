@@ -3,27 +3,39 @@ package xyz.eaker.etlib.neoforge;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
 import xyz.eaker.etlib.api.ui.ETClientOverlayManager;
 import xyz.eaker.etlib.api.ui.ETMenuHandle;
 import xyz.eaker.etlib.api.ui.ETMenus;
+import xyz.eaker.etlib.api.ui.ETThemeConfig;
+import xyz.eaker.etlib.api.ui.ETThemeConfigScreen;
 import xyz.eaker.etlib.api.ui.ETThemeManager;
 import xyz.eaker.etlib.ui.neoforge.ETClientMenuSessionTracker;
 import xyz.eaker.etlib.ui.neoforge.ETDynamicScreen;
 
 /**
- * Client-only mod entrypoint registering the theme reload listener, global overlay host,
- * client menu-session lifecycle listeners, and {@link ETDynamicScreen} bindings.
+ * Client-only mod entrypoint registering the theme reload listener, client theme config & screen,
+ * global overlay host, client menu-session lifecycle listeners, and {@link ETDynamicScreen} bindings.
  */
 @Mod(value = ETLibMod.MOD_ID, dist = Dist.CLIENT)
 public class ETLibClientMod {
 
-    public ETLibClientMod(IEventBus modBus) {
+    public ETLibClientMod(IEventBus modBus, ModContainer modContainer) {
+        modContainer.registerConfig(ModConfig.Type.CLIENT, ETThemeConfig.SPEC);
+        modContainer.registerExtensionPoint(
+                IConfigScreenFactory.class,
+                (container, parent) -> new ETThemeConfigScreen(parent)
+        );
+        modBus.addListener(ETThemeConfig::onConfigLoad);
+        modBus.addListener(ETThemeConfig::onConfigReload);
         modBus.addListener(this::onAddReloadListeners);
         modBus.addListener(this::onRegisterMenuScreens);
         ETClientOverlayManager.registerEvents(NeoForge.EVENT_BUS);

@@ -60,7 +60,9 @@ public class DisplayPanel extends Column {
     protected void onRender(IUICanvas canvas) {
         if (background != null) return;
         int tint = effectiveTint();
-        if (!canvas.drawThemed(ThemeSlot.INPUT, globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(), tint)) {
+        boolean drawn = canvas.drawThemed(ThemeSlot.DISPLAY_PANEL, globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(), tint)
+                || canvas.drawThemed(ThemeSlot.INPUT, globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(), tint);
+        if (!drawn) {
             var t = canvas.theme();
             canvas.fillRect(globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(), t.inputBg());
             canvas.drawBorder(globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(), t.inputBorder());

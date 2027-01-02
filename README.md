@@ -22,7 +22,7 @@
   - `SyncManager`（`SyncValue<T>` + `SyncAction<T>` + `SyncedTabScope` + `SyncedRowWindow`）驱动 GUI 会话期服务端权威同步。
 - **分层覆盖层、零 Mixin 跨屏宿主与热重载主题**：
   - `ETClientOverlayManager` 零 Mixin 向任意 Minecraft `Screen` 挂载跨屏侧边栏（如配方查看器 JIV），原生支持避让矩形查询、悬停资源读取与跨 `UIRoot` 幽灵槽位拖拽。
-  - 内置 `VANILLA` / `DARK` / `ENDLESS_TECH` 主题，支持 `assets/<namespace>/et_themes/<id>.json`（`F3+T` 热重载）。
+  - 内置 `VANILLA` / `DARK` / `MODERN` / `MODERN_DARK` / `MODERN_CLEAN` / `MODERN_DARK_CLEAN` 主题，支持 `assets/<namespace>/et_themes/<id>.json`（`F3+T` 热重载）与客户端主题覆写配置（`ETThemeConfig` / `ETThemeConfigScreen`）。
 - **可插拔搜索算法分发与倒排索引（`ETSearch` / `ETSearchRegistry`）**：
   - 参考 Just Enough Characters 的设计思路，将搜索算法抽象为可插拔的 `IETSearchProvider`，统一暴露无状态匹配与两阶段索引存储（`IETSearchStorage`）给下游模组复用。
   - 内置来自 JEI 的不可变 1~3-gram 倒排子串索引（`BakedSubstringIndex`），兼顾高频查询与运行期增量追加。

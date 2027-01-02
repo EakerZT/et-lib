@@ -1,16 +1,22 @@
 package xyz.eaker.etlib.ui;
 
 import org.junit.jupiter.api.Test;
+import xyz.eaker.etlib.ui.core.DragSession;
 import xyz.eaker.etlib.ui.core.Rect;
 import xyz.eaker.etlib.ui.core.State;
 import xyz.eaker.etlib.ui.core.UIElement;
 import xyz.eaker.etlib.ui.core.UIRoot;
+import xyz.eaker.etlib.ui.render.ETThemeOverrides;
 import xyz.eaker.etlib.ui.render.IDrawable;
 import xyz.eaker.etlib.ui.render.TextureSpec;
 import xyz.eaker.etlib.ui.render.ThemeSlot;
 import xyz.eaker.etlib.ui.render.IUICanvas;
 import xyz.eaker.etlib.ui.render.UITheme;
+import xyz.eaker.etlib.ui.widget.Button;
+import xyz.eaker.etlib.ui.widget.DisplayPanel;
 import xyz.eaker.etlib.ui.widget.DynamicTabController;
+import xyz.eaker.etlib.ui.widget.GhostItemSlot;
+import xyz.eaker.etlib.ui.widget.InsetPanel;
 import xyz.eaker.etlib.ui.widget.TabEntry;
 import xyz.eaker.etlib.api.ui.ETUI;
 import xyz.eaker.etlib.ui.widget.WindowFrame;
@@ -44,12 +50,23 @@ class ThemeAndSeamTest {
 
     @Test
     void builtinThemesBindTexturesInheritAndSupportMultiplicativeTintAndCustomKeys() {
+        UITheme.resetToBuiltins();
+        assertSame(UITheme.MODERN_CLEAN, UITheme.global());
+        assertEquals(
+                List.of("vanilla", "dark", "modern", "modern_dark", "modern_clean", "modern_dark_clean"),
+                List.copyOf(UITheme.all().keySet())
+        );
+        assertNull(UITheme.get("endless_tech"));
+
         assertEquals(34, UITheme.VANILLA.textures().size());
         assertEquals(34, UITheme.DARK.textures().size());
-        assertEquals(34, UITheme.ENDLESS_TECH.textures().size());
+        assertEquals(49, UITheme.MODERN.textures().size());
+        assertEquals(49, UITheme.MODERN_DARK.textures().size());
+        assertEquals(49, UITheme.MODERN_CLEAN.textures().size());
+        assertEquals(49, UITheme.MODERN_DARK_CLEAN.textures().size());
 
         // Directional active tabs/ears derive from 16x16 PANEL; directional inactive tabs derive from 16x16 TAB_INACTIVE_PANEL
-        assertEquals("etlib:textures/gui/theme/panel.png", UITheme.VANILLA.texture(ThemeSlot.TAB_ACTIVE).resourceId());
+        assertEquals("etlib:textures/gui/theme/vanilla/panel.png", UITheme.VANILLA.texture(ThemeSlot.TAB_ACTIVE).resourceId());
         assertEquals(16, UITheme.VANILLA.texture(ThemeSlot.TAB_ACTIVE).textureWidth());
         assertEquals(0, UITheme.VANILLA.texture(ThemeSlot.TAB_ACTIVE).borderBottom());
         assertEquals(12, UITheme.VANILLA.texture(ThemeSlot.TAB_ACTIVE).vHeight());
@@ -59,7 +76,7 @@ class ThemeAndSeamTest {
         assertEquals(12, UITheme.VANILLA.texture(ThemeSlot.LEFT_EAR).uWidth());
         assertEquals(0, UITheme.VANILLA.texture(ThemeSlot.SCROLL_EAR).borderLeft());
         assertEquals(4, UITheme.VANILLA.texture(ThemeSlot.SCROLL_EAR).u());
-        assertEquals("etlib:textures/gui/theme/tab_inactive.png", UITheme.VANILLA.texture(ThemeSlot.TAB_INACTIVE).resourceId());
+        assertEquals("etlib:textures/gui/theme/vanilla/tab_inactive.png", UITheme.VANILLA.texture(ThemeSlot.TAB_INACTIVE).resourceId());
         assertEquals(16, UITheme.VANILLA.texture(ThemeSlot.TAB_INACTIVE).textureWidth());
         assertEquals(0, UITheme.VANILLA.texture(ThemeSlot.TAB_INACTIVE).borderBottom());
         assertEquals(0, UITheme.VANILLA.texture(ThemeSlot.LEFT_TAB_INACTIVE).borderRight());
@@ -67,16 +84,14 @@ class ThemeAndSeamTest {
         assertEquals(0, UITheme.VANILLA.texture(ThemeSlot.RIGHT_TAB_INACTIVE).borderLeft());
 
         assertEquals(TextureSpec.Mode.UV, UITheme.VANILLA.texture(ThemeSlot.SCROLLBAR_THUMB).mode());
-        assertEquals("etlib:textures/gui/theme/scrollbar_thumb.png", UITheme.VANILLA.texture(ThemeSlot.SCROLLBAR_THUMB).resourceId());
-        assertEquals("etlib:textures/gui/theme/scrollbar_thumb_disabled.png", UITheme.VANILLA.texture(ThemeSlot.SCROLLBAR_THUMB_DISABLED).resourceId());
+        assertEquals("etlib:textures/gui/theme/vanilla/scrollbar_thumb.png", UITheme.VANILLA.texture(ThemeSlot.SCROLLBAR_THUMB).resourceId());
+        assertEquals("etlib:textures/gui/theme/vanilla/scrollbar_thumb_disabled.png", UITheme.VANILLA.texture(ThemeSlot.SCROLLBAR_THUMB_DISABLED).resourceId());
         assertEquals(12, UITheme.VANILLA.texture(ThemeSlot.SCROLLBAR_THUMB).textureWidth());
         assertEquals(15, UITheme.VANILLA.texture(ThemeSlot.SCROLLBAR_THUMB).textureHeight());
         assertEquals(0xFFFFFFFF, UITheme.DARK.tint(ThemeSlot.SCROLLBAR_THUMB));
-        assertEquals(0xFFFFFFFF, UITheme.ENDLESS_TECH.tint(ThemeSlot.SCROLLBAR_THUMB));
 
         assertEquals(0xFFFFFFFF, UITheme.VANILLA.tint(ThemeSlot.PANEL));
         assertNotEquals(0xFFFFFFFF, UITheme.DARK.tint(ThemeSlot.PANEL));
-        assertNotEquals(0xFFFFFFFF, UITheme.ENDLESS_TECH.tint(ThemeSlot.PANEL));
 
         // Child theme inherits parent textures and adds custom mod slot key
         TextureSpec customFluid = TextureSpec.sprite("endlesstech:gui/fluid_slot");
@@ -116,7 +131,7 @@ class ThemeAndSeamTest {
         );
 
         UIRoot root = new UIRoot(window);
-        root.setTheme(UITheme.ENDLESS_TECH);
+        root.setTheme(UITheme.DARK);
         root.resize(400, 300);
 
         // Case 1: active tab is "right_tab" (flush on right edge, inset on left edge)
@@ -124,7 +139,7 @@ class ThemeAndSeamTest {
         root.layoutIfNeeded();
 
         List<DrawCall> callsRight = new ArrayList<>();
-        root.renderBase(recordingCanvas(UITheme.ENDLESS_TECH, callsRight));
+        root.renderBase(recordingCanvas(UITheme.DARK, callsRight));
 
         long tlCount1 = callsRight.stream().filter(c -> c.resourceId().endsWith("inner_corner_tl.png")).count();
         long trCount1 = callsRight.stream().filter(c -> c.resourceId().endsWith("inner_corner_tr.png")).count();
@@ -138,21 +153,21 @@ class ThemeAndSeamTest {
         assertEquals(1, trCount1, "Only scroll ear top should emit 1 TR inner corner (title ear is recessed)");
         assertEquals(1, brCount1, "Scroll ear bottom should emit 1 BR inner corner");
         assertEquals(-1, window.titleEar().zIndex(), "Title ear should render behind mainPanel");
-        assertEquals("etlib:textures/gui/theme/tab_inactive.png",
+        assertEquals("etlib:textures/gui/theme/vanilla/tab_inactive.png",
                 UITheme.VANILLA.texture(ThemeSlot.TITLE_EAR).resourceId(),
                 "TITLE_EAR should derive from TAB_INACTIVE_PANEL without modifying textures");
 
-        // All panel/corner textures should receive ENDLESS_TECH panel tint
+        // All panel/corner textures should receive DARK panel tint
         assertTrue(callsRight.stream()
                 .filter(c -> c.resourceId().endsWith("inner_corner_tl.png"))
-                .allMatch(c -> c.tint() == UITheme.ENDLESS_TECH.tint(ThemeSlot.INNER_CORNER_TL)));
+                .allMatch(c -> c.tint() == UITheme.DARK.tint(ThemeSlot.INNER_CORNER_TL)));
 
         // Case 2: active tab is "left_tab" (inset on BOTH left and right edges)
         tabs.select("left_tab");
         root.layoutIfNeeded();
 
         List<DrawCall> callsLeft = new ArrayList<>();
-        root.renderBase(recordingCanvas(UITheme.ENDLESS_TECH, callsLeft));
+        root.renderBase(recordingCanvas(UITheme.DARK, callsLeft));
 
         long tlCount2 = callsLeft.stream().filter(c -> c.resourceId().endsWith("inner_corner_tl.png")).count();
         long trCount2 = callsLeft.stream().filter(c -> c.resourceId().endsWith("inner_corner_tr.png")).count();
@@ -407,7 +422,7 @@ class ThemeAndSeamTest {
         // Rebind helpers preserve UV/9-slice geometry while rewriting texture paths
         UITheme reskinned = UITheme.builder("test:reskin", "Reskin")
                 .parent(UITheme.VANILLA)
-                .rebindTextures("etlib:textures/gui/theme/", "mymod:textures/gui/custom/")
+                .rebindTextures("etlib:textures/gui/theme/vanilla/", "mymod:textures/gui/custom/")
                 .build();
         assertEquals("mymod:textures/gui/custom/panel.png", reskinned.texture(ThemeSlot.PANEL).resourceId());
         // Native sprites are not rewritten by rebindTextures
@@ -560,5 +575,497 @@ class ThemeAndSeamTest {
         // SolidProgressBar still works for pure solid-color bars
         xyz.eaker.etlib.ui.widget.SolidProgressBar solid = ETUI.solidProgressBar(progress).colors(0xFF222222, 0xFF00FF00);
         assertEquals(0.5f, solid.currentProgress(), 0.001f);
+    }
+
+    @Test
+    void modernAndModernDarkThemesConfigureSharpLipGeometryNewSlotsAndHoverTextTokens() {
+        for (UITheme theme : List.of(UITheme.MODERN, UITheme.MODERN_DARK)) {
+            TextureSpec panel = theme.texture(ThemeSlot.PANEL);
+            assertNotNull(panel);
+            assertEquals(2, panel.borderLeft());
+            assertEquals(2, panel.borderTop());
+            assertEquals(2, panel.borderRight());
+            assertEquals(4, panel.borderBottom(), "GTO-style panel must preserve 2px bottom lip (borderBottom=4)");
+            assertEquals(2, theme.panelOverlap());
+            assertEquals(4, theme.innerCornerSize());
+            assertEquals(1, theme.slotHighlightOutset());
+            assertEquals(-1, theme.buttonTextOffsetY());
+            assertEquals(-1, theme.buttonHoverOffsetY());
+            assertEquals(0, theme.buttonPressedOffsetY());
+            assertEquals(2, theme.inactiveTabInset());
+            assertFalse(theme.buttonHoverTextShadow());
+            assertFalse(theme.buttonPressedTextShadow());
+            assertNotEquals(theme.buttonText(), theme.buttonHoverText());
+            assertNotNull(theme.texture(ThemeSlot.BUTTON_PRESSED));
+            assertEquals(3, theme.texture(ThemeSlot.BUTTON_PRESSED).borderTop());
+            assertEquals(3, theme.texture(ThemeSlot.BUTTON_PRESSED).borderBottom());
+            assertNotNull(theme.texture(ThemeSlot.ICON_BUTTON_PRESSED));
+            assertEquals(3, theme.texture(ThemeSlot.ICON_BUTTON_PRESSED).borderTop());
+            assertEquals(3, theme.texture(ThemeSlot.ICON_BUTTON_PRESSED).borderBottom());
+            assertNotNull(theme.texture(ThemeSlot.BUTTON_SELECTED));
+            assertNotNull(theme.texture(ThemeSlot.BUTTON_SELECTED_HOVER));
+            assertNotNull(theme.texture(ThemeSlot.DISPLAY_PANEL));
+            assertNotNull(theme.texture(ThemeSlot.INSET_PANEL));
+            assertNotNull(theme.texture(ThemeSlot.DRAG_TARGET_HIGHLIGHT));
+            assertNotNull(theme.texture(ThemeSlot.DROPDOWN_OPTION_HOVER));
+            assertNotNull(theme.texture(ThemeSlot.DROPDOWN_OPTION_SELECTED));
+            assertNotNull(theme.texture(ThemeSlot.CHECKBOX_DISABLED));
+            assertNotNull(theme.texture(ThemeSlot.SLIDER_HANDLE_DISABLED));
+        }
+
+        for (UITheme clean : List.of(UITheme.MODERN_CLEAN, UITheme.MODERN_DARK_CLEAN)) {
+            TextureSpec panel = clean.texture(ThemeSlot.PANEL);
+            assertNotNull(panel);
+            assertEquals(2, panel.borderLeft());
+            assertEquals(2, panel.borderTop());
+            assertEquals(2, panel.borderRight());
+            assertEquals(2, panel.borderBottom(), "Clean variants must have symmetric 2px border (no 2px bottom lip)");
+            assertEquals(2, clean.panelOverlap());
+            assertEquals(4, clean.innerCornerSize());
+            assertEquals(0, clean.buttonTextOffsetY());
+            assertEquals(0, clean.buttonHoverOffsetY());
+            assertEquals(0, clean.buttonPressedOffsetY());
+            assertEquals(2, clean.texture(ThemeSlot.BUTTON).borderBottom());
+            assertEquals(2, clean.texture(ThemeSlot.BUTTON_PRESSED).borderTop());
+            assertEquals(2, clean.texture(ThemeSlot.BUTTON_PRESSED).borderBottom());
+            assertEquals(2, clean.texture(ThemeSlot.ICON_BUTTON).borderBottom());
+            assertEquals(2, clean.texture(ThemeSlot.ICON_BUTTON_PRESSED).borderTop());
+            assertEquals(2, clean.texture(ThemeSlot.SLIDER_HANDLE).borderBottom());
+            assertFalse(clean.buttonHoverTextShadow());
+            assertFalse(clean.buttonPressedTextShadow());
+        }
+
+        // Verify Button uses buttonHoverText, buttonHoverTextShadow=false, buttonTextOffsetY=-1, and BUTTON_SELECTED
+        record TextCall(String text, int y, int color, boolean shadow) {}
+        List<DrawCall> texCalls = new ArrayList<>();
+        List<TextCall> textCalls = new ArrayList<>();
+        IUICanvas spyCanvas = new IUICanvas() {
+            @Override public UITheme theme() { return UITheme.MODERN_DARK; }
+            @Override public void fillRect(int x, int y, int width, int height, int argb) {}
+            @Override public void drawBorder(int x, int y, int width, int height, int argb) {}
+            @Override public void drawTexture(TextureSpec spec, int x, int y, int width, int height, int tintArgb) {
+                texCalls.add(new DrawCall(spec.resourceId(), x, y, width, height, tintArgb));
+            }
+            @Override public void drawText(String text, int x, int y, int argb, boolean shadow) {
+                textCalls.add(new TextCall(text, y, argb, shadow));
+            }
+            @Override public int measureTextWidth(String text) { return text.length() * 6; }
+            @Override public int fontHeight() { return 9; }
+            @Override public void pushScissor(Rect rect) {}
+            @Override public void popScissor() {}
+            @Override public void pushTranslate(int dx, int dy) {}
+            @Override public void popTranslate() {}
+        };
+
+        Button hoverBtn = ETUI.button("Hover");
+        Button selBtn = ETUI.button("Sel").selectedWhen(() -> true);
+        DisplayPanel display = ETUI.displayPanel(false);
+        display.size(60, 24);
+        InsetPanel inset = ETUI.insetPanel(new UIElement().size(20, 20));
+        GhostItemSlot<String> ghost = ETUI.ghostItemSlot(() -> null, s -> {});
+        ghost.size(24, 24);
+
+        UIRoot root = new UIRoot(ETUI.column(hoverBtn, selBtn, display, inset, ghost));
+        root.setTheme(UITheme.MODERN_DARK);
+        root.resize(200, 200);
+        root.layoutIfNeeded();
+
+        // Hover over hoverBtn
+        root.onMouseMove(hoverBtn.globalRect().x() + 4, hoverBtn.globalRect().y() + 4);
+        root.renderBase(spyCanvas);
+
+        assertTrue(texCalls.stream().anyMatch(c -> c.resourceId().endsWith("modern_dark/button_hover.png")));
+        assertTrue(texCalls.stream().anyMatch(c -> c.resourceId().endsWith("modern_dark/button_selected.png")));
+        assertTrue(texCalls.stream().anyMatch(c -> c.resourceId().endsWith("modern_dark/display_panel.png")));
+        assertTrue(texCalls.stream().anyMatch(c -> c.resourceId().endsWith("modern_dark/inset_panel.png")));
+
+        TextCall hoverText = textCalls.stream().filter(t -> t.text().equals("Hover")).findFirst().orElseThrow();
+        assertEquals(UITheme.MODERN_DARK.buttonHoverText(), hoverText.color());
+        assertFalse(hoverText.shadow(), "MODERN_DARK ice-blue hover button must disable text shadow");
+
+        // Pressing hoverBtn switches texture to button_pressed.png and shifts text down by +1px
+        texCalls.clear();
+        textCalls.clear();
+        root.onMouseDown(hoverBtn.globalRect().x() + 4, hoverBtn.globalRect().y() + 4, 0);
+        root.renderBase(spyCanvas);
+        assertTrue(texCalls.stream().anyMatch(c -> c.resourceId().endsWith("modern_dark/button_pressed.png")));
+        TextCall pressedText = textCalls.stream().filter(t -> t.text().equals("Hover")).findFirst().orElseThrow();
+        assertEquals(hoverText.y() + 1, pressedText.y(), "Non-clean pressed button must depress text by 1px");
+        assertFalse(pressedText.shadow());
+        root.onMouseUp(hoverBtn.globalRect().x() + 4, hoverBtn.globalRect().y() + 4, 0);
+
+        // Non-16x16 slot highlight must still use themed highlight textures
+        texCalls.clear();
+        root.onMouseMove(ghost.globalRect().x() + 4, ghost.globalRect().y() + 4);
+        root.renderBase(spyCanvas);
+        assertTrue(texCalls.stream().anyMatch(c -> c.resourceId().endsWith("modern_dark/slot_highlight_back.png")));
+        assertTrue(texCalls.stream().anyMatch(c -> c.resourceId().endsWith("modern_dark/slot_highlight_front.png")));
+
+        // Drag target highlight uses DRAG_TARGET_HIGHLIGHT texture
+        texCalls.clear();
+        root.startDrag(DragSession.of("iron", IDrawable.solid(0xFFFFFFFF)));
+        root.renderOverlays(spyCanvas);
+        assertTrue(texCalls.stream().anyMatch(c -> c.resourceId().endsWith("modern_dark/drag_target_highlight.png")));
+    }
+
+    @Test
+    void themeOverridesLayerCleanlyWithoutMutatingRegisteredBaseThemes() {
+        UITheme.resetToBuiltins();
+
+        // Default overrides return exact base theme instance (builtin dropdown active when useCustomTheme=false)
+        ETThemeOverrides noOverrides = new ETThemeOverrides(
+                ETThemeOverrides.BuiltinTheme.MODERN_DARK,
+                false,
+                "vanilla",
+                null, null,
+                ETThemeOverrides.TriState.THEME_DEFAULT,
+                ETThemeOverrides.TriState.THEME_DEFAULT,
+                ETThemeOverrides.TriState.THEME_DEFAULT,
+                ETThemeOverrides.TriState.THEME_DEFAULT,
+                -1,
+                ETThemeOverrides.DisabledStyle.THEME_DEFAULT
+        );
+        assertEquals("modern_dark", noOverrides.themeId(), "When useCustomTheme=false, customThemeId must be ignored");
+        assertSame(UITheme.MODERN_DARK, noOverrides.resolve());
+
+        // When useCustomTheme=true, customThemeId takes precedence (and falls back to builtinTheme if unknown)
+        ETThemeOverrides customThemeEnabled = new ETThemeOverrides(
+                ETThemeOverrides.BuiltinTheme.MODERN_DARK,
+                true,
+                "vanilla",
+                null, null,
+                ETThemeOverrides.TriState.THEME_DEFAULT,
+                ETThemeOverrides.TriState.THEME_DEFAULT,
+                ETThemeOverrides.TriState.THEME_DEFAULT,
+                ETThemeOverrides.TriState.THEME_DEFAULT,
+                -1,
+                ETThemeOverrides.DisabledStyle.THEME_DEFAULT
+        );
+        assertEquals("vanilla", customThemeEnabled.themeId());
+        assertSame(UITheme.VANILLA, customThemeEnabled.resolve());
+
+        ETThemeOverrides unknownCustomTheme = new ETThemeOverrides(
+                ETThemeOverrides.BuiltinTheme.MODERN_DARK,
+                true,
+                "nonexistent:pack_theme",
+                null, null,
+                ETThemeOverrides.TriState.THEME_DEFAULT,
+                ETThemeOverrides.TriState.THEME_DEFAULT,
+                ETThemeOverrides.TriState.THEME_DEFAULT,
+                ETThemeOverrides.TriState.THEME_DEFAULT,
+                -1,
+                ETThemeOverrides.DisabledStyle.THEME_DEFAULT
+        );
+        assertSame(UITheme.MODERN_DARK, unknownCustomTheme.resolve(), "Unknown custom theme should fall back to builtinTheme");
+
+        // Custom overrides produce a derived theme while leaving UITheme.MODERN_DARK untouched
+        ETThemeOverrides custom = new ETThemeOverrides(
+                ETThemeOverrides.BuiltinTheme.MODERN_DARK,
+                false,
+                "",
+                0xFF2F455E,
+                0xFF39C5BB,
+                ETThemeOverrides.TriState.ENABLED,
+                ETThemeOverrides.TriState.DISABLED,
+                ETThemeOverrides.TriState.ENABLED,
+                ETThemeOverrides.TriState.DISABLED,
+                0,
+                ETThemeOverrides.DisabledStyle.HATCHED
+        );
+        UITheme resolved = custom.resolve();
+        assertNotSame(UITheme.MODERN_DARK, resolved);
+        assertEquals("modern_dark", resolved.id());
+        assertEquals(0xFF2F455E, resolved.tint(ThemeSlot.PANEL));
+        assertEquals(0xFF2F455E, resolved.tint(ThemeSlot.INNER_CORNER_TL));
+        assertEquals(0xFF39C5BB, resolved.tint(ThemeSlot.PROGRESS_FILL));
+        assertEquals(0xFF39C5BB, resolved.progressFill());
+        assertTrue(resolved.fluidShowUnit());
+        assertFalse(resolved.fluidFormatAmount());
+        assertTrue(resolved.panelTextShadow());
+        assertFalse(resolved.buttonTextShadow());
+        assertEquals(0, resolved.inactiveTabInset());
+        assertEquals(UITheme.DEFAULT_DISABLED_HATCH, resolved.texture(ThemeSlot.DISABLED_OVERLAY));
+        assertTrue(resolved.texture(ThemeSlot.DISABLED_OVERLAY).tiled());
+
+        // Disabled button renders tiled DISABLED_OVERLAY when HATCHED, and omits it when SOLID
+        Button disabledBtn = ETUI.button("Off").enabled(false);
+        disabledBtn.size(60, 18);
+        UIRoot root = new UIRoot(ETUI.column(disabledBtn));
+        root.setTheme(resolved);
+        root.resize(120, 60);
+        root.layoutIfNeeded();
+
+        List<DrawCall> hatchedCalls = new ArrayList<>();
+        root.renderBase(recordingCanvas(resolved, hatchedCalls));
+        assertTrue(hatchedCalls.stream().anyMatch(c ->
+                c.resourceId().endsWith("disabled_hatch_overlay.png")
+                        && c.x() == disabledBtn.globalRect().x() + 2
+                        && c.y() == disabledBtn.globalRect().y() + 2
+                        && c.w() == 56 && c.h() == 14));
+
+        ETThemeOverrides solidOverride = new ETThemeOverrides(
+                ETThemeOverrides.BuiltinTheme.MODERN_DARK,
+                false,
+                "",
+                null, null,
+                ETThemeOverrides.TriState.THEME_DEFAULT,
+                ETThemeOverrides.TriState.THEME_DEFAULT,
+                ETThemeOverrides.TriState.THEME_DEFAULT,
+                ETThemeOverrides.TriState.THEME_DEFAULT,
+                -1,
+                ETThemeOverrides.DisabledStyle.SOLID
+        );
+        UITheme solidResolved = solidOverride.applyTo(resolved);
+        assertNull(solidResolved.texture(ThemeSlot.DISABLED_OVERLAY));
+        List<DrawCall> solidCalls = new ArrayList<>();
+        root.setTheme(solidResolved);
+        root.renderBase(recordingCanvas(solidResolved, solidCalls));
+        assertTrue(solidCalls.stream().noneMatch(c -> c.resourceId().endsWith("disabled_hatch_overlay.png")));
+
+        // Base theme remains untouched
+        assertEquals(0xFFFFFFFF, UITheme.MODERN_DARK.tint(ThemeSlot.PANEL));
+        assertNull(UITheme.MODERN_DARK.texture(ThemeSlot.DISABLED_OVERLAY));
+        assertFalse(UITheme.MODERN_DARK.fluidShowUnit());
+        assertTrue(UITheme.MODERN_DARK.fluidFormatAmount());
+        assertEquals(2, UITheme.MODERN_DARK.inactiveTabInset());
+
+        // Hex color helper roundtrip
+        assertEquals(0xFF39C5BB, ETThemeOverrides.parseOptionalColor("#39C5BB"));
+        assertEquals(0x8039C5BB, ETThemeOverrides.parseOptionalColor("#8039C5BB"));
+        assertNull(ETThemeOverrides.parseOptionalColor(""));
+        assertNull(ETThemeOverrides.parseOptionalColor("not-a-color"));
+        assertEquals("#39C5BB", ETThemeOverrides.formatOptionalColor(0xFF39C5BB));
+        assertEquals("#8039C5BB", ETThemeOverrides.formatOptionalColor(0x8039C5BB));
+    }
+
+    @Test
+    void toggleButtonUsesDedicatedSlotsSafeIconOffsetAndDropdownPopupRespectsPanelBottomLip() {
+        State<Boolean> on = State.of(false);
+        List<Integer> iconYDraws = new ArrayList<>();
+        IDrawable fullIcon = (canvas, r) -> iconYDraws.add(r.y());
+
+        xyz.eaker.etlib.ui.widget.ToggleButton textToggle = ETUI.toggleButton(on, "On", "Off");
+        xyz.eaker.etlib.ui.widget.ToggleButton iconToggle = ETUI.iconToggle(on, fullIcon);
+        iconToggle.size(16, 16);
+
+        State<String> ddState = State.of("A");
+        xyz.eaker.etlib.ui.widget.Dropdown<String> dropdown = ETUI.dropdown(ddState, List.of("A", "B", "C"));
+
+        UIRoot root = new UIRoot(ETUI.column(textToggle, iconToggle, dropdown));
+        root.setTheme(UITheme.MODERN);
+        root.resize(240, 200);
+        root.layoutIfNeeded();
+
+        record TextDraw(String text, int y, int color) {}
+        List<DrawCall> texCalls = new ArrayList<>();
+        List<TextDraw> textCalls = new ArrayList<>();
+        IUICanvas spyCanvas = new IUICanvas() {
+            @Override public UITheme theme() { return root.theme(); }
+            @Override public void fillRect(int x, int y, int width, int height, int argb) {}
+            @Override public void drawBorder(int x, int y, int width, int height, int argb) {}
+            @Override public void drawTexture(TextureSpec spec, int x, int y, int width, int height, int tintArgb) {
+                texCalls.add(new DrawCall(spec.resourceId(), x, y, width, height, tintArgb));
+            }
+            @Override public void drawText(String text, int x, int y, int argb, boolean shadow) {
+                textCalls.add(new TextDraw(text, y, argb));
+            }
+            @Override public int measureTextWidth(String text) { return text.length() * 6; }
+            @Override public int fontHeight() { return 9; }
+            @Override public void pushScissor(Rect rect) {}
+            @Override public void popScissor() {}
+            @Override public void pushTranslate(int dx, int dy) {}
+            @Override public void popTranslate() {}
+        };
+
+        // 1. OFF state on MODERN: tight 16x16 icon must NOT shift upward above button top edge
+        root.renderBase(spyCanvas);
+        assertTrue(texCalls.stream().anyMatch(c -> c.resourceId().endsWith("modern/button.png")));
+        assertTrue(texCalls.stream().anyMatch(c -> c.resourceId().endsWith("modern/icon_button.png")));
+        assertEquals(List.of(iconToggle.globalRect().y()), iconYDraws,
+                "16x16 icon inside 16x16 button must stay at y+0 when OFF (no top-border clipping)");
+        TextDraw offText = textCalls.stream().filter(t -> t.text().equals("Off")).findFirst().orElseThrow();
+
+        // 2. Click iconToggle -> toggles to ON, renders toggle_on / icon_toggle_on, shifts text & icon down +1px
+        int cx = iconToggle.globalRect().x() + 4;
+        int cy = iconToggle.globalRect().y() + 4;
+        root.onMouseMove(cx, cy);
+        root.onMouseDown(cx, cy, 0);
+        root.onMouseUp(cx, cy, 0);
+        assertTrue(on.get());
+        root.onMouseMove(230, 190); // move hover away from all children
+
+        texCalls.clear();
+        textCalls.clear();
+        iconYDraws.clear();
+        root.renderBase(spyCanvas);
+        assertTrue(texCalls.stream().anyMatch(c -> c.resourceId().endsWith("modern/toggle_on.png")));
+        assertTrue(texCalls.stream().anyMatch(c -> c.resourceId().endsWith("modern/icon_toggle_on.png")));
+        assertEquals(List.of(iconToggle.globalRect().y() + 1), iconYDraws,
+                "ON toggle on MODERN must depress tight 16x16 icon down by +1px");
+        TextDraw onText = textCalls.stream().filter(t -> t.text().equals("On")).findFirst().orElseThrow();
+        assertEquals(offText.y() + 1, onText.y(), "ON toggle text on MODERN must depress by +1px");
+        assertEquals(UITheme.MODERN.buttonText(), onText.color(),
+                "Dedicated toggle_on keeps original button face so text must keep buttonText color");
+
+        // 2b. Hover ON textToggle -> renders toggle_on_hover.png with buttonHoverText
+        texCalls.clear();
+        textCalls.clear();
+        root.onMouseMove(textToggle.globalRect().x() + 4, textToggle.globalRect().y() + 4);
+        root.renderBase(spyCanvas);
+        assertTrue(texCalls.stream().anyMatch(c -> c.resourceId().endsWith("modern/toggle_on_hover.png")));
+        TextDraw onHoverText = textCalls.stream().filter(t -> t.text().equals("On")).findFirst().orElseThrow();
+        assertEquals(UITheme.MODERN.buttonHoverText(), onHoverText.color());
+
+        // 3. Dropdown popup container on MODERN (borderBottom=4) must have paddingBottom >= 4 so last option doesn't cover 2px lip
+        dropdown.open();
+        root.layoutIfNeeded();
+        UIElement popupContainer = root.overlays().entries(xyz.eaker.etlib.ui.core.OverlayLayer.POPOVER).get(0).content();
+        assertEquals(4, popupContainer.padding().bottom(), "MODERN dropdown popup must reserve 4px bottom padding for panel lip");
+        dropdown.close();
+
+        // 4. On MODERN_CLEAN (borderBottom=2), popup bottom padding is 2px and ON icon stays at y+0
+        root.setTheme(UITheme.MODERN_CLEAN);
+        iconYDraws.clear();
+        root.renderBase(spyCanvas);
+        assertEquals(List.of(iconToggle.globalRect().y()), iconYDraws,
+                "MODERN_CLEAN has no 2px lip so ON icon must stay at y+0");
+        dropdown.open();
+        root.layoutIfNeeded();
+        UIElement cleanPopup = root.overlays().entries(xyz.eaker.etlib.ui.core.OverlayLayer.POPOVER).get(0).content();
+        assertEquals(2, cleanPopup.padding().bottom(), "MODERN_CLEAN dropdown popup should use 2px bottom padding");
+        dropdown.close();
+    }
+
+    @Test
+    void maskIconsAutoTintForLightDarkHoverAndDisabledWhileColorIconsStayUntouched() {
+        TextureSpec maskSpec = TextureSpec.full("test:icons/arrow_mask.png", 9, 7);
+        TextureSpec colorSpec = TextureSpec.full("test:icons/wrench_color.png", 16, 16);
+
+        xyz.eaker.etlib.ui.widget.IconButton maskBtn = ETUI.maskIconButton(maskSpec);
+        xyz.eaker.etlib.ui.widget.IconButton colorBtn = ETUI.iconButton(IDrawable.color(colorSpec));
+        xyz.eaker.etlib.ui.widget.IconButton disabledMaskBtn = ETUI.maskIconButton(maskSpec).enabled(false);
+
+        UIRoot root = new UIRoot(ETUI.row(maskBtn, colorBtn, disabledMaskBtn));
+        root.setTheme(UITheme.MODERN);
+        root.resize(120, 40);
+        root.layoutIfNeeded();
+
+        // 1. Light theme (MODERN): mask gets dark buttonText with no shadow; color stays 0xFFFFFFFF
+        List<DrawCall> lightCalls = new ArrayList<>();
+        root.renderBase(recordingCanvas(UITheme.MODERN, lightCalls));
+        List<DrawCall> lightMaskDraws = lightCalls.stream()
+                .filter(c -> c.resourceId().equals("test:icons/arrow_mask.png") && c.x() == maskBtn.globalRect().x())
+                .toList();
+        assertEquals(1, lightMaskDraws.size(), "MODERN has buttonTextShadow=false, so mask should draw once without shadow");
+        assertEquals(UITheme.MODERN.iconColor(), lightMaskDraws.get(0).tint());
+        assertEquals(0xFF403E53, UITheme.MODERN.iconColor());
+
+        DrawCall lightColorDraw = lightCalls.stream()
+                .filter(c -> c.resourceId().equals("test:icons/wrench_color.png"))
+                .findFirst().orElseThrow();
+        assertEquals(0xFFFFFFFF, lightColorDraw.tint(), "Color icon must stay completely untinted");
+
+        // 2. Dark theme (MODERN_DARK): mask becomes bright iconColor + 1px drop shadow; disabled uses iconDisabledColor
+        root.setTheme(UITheme.MODERN_DARK);
+        List<DrawCall> darkCalls = new ArrayList<>();
+        root.renderBase(recordingCanvas(UITheme.MODERN_DARK, darkCalls));
+        List<DrawCall> darkMaskDraws = darkCalls.stream()
+                .filter(c -> c.resourceId().equals("test:icons/arrow_mask.png")
+                        && c.x() >= maskBtn.globalRect().x() && c.x() <= maskBtn.globalRect().x() + 1)
+                .toList();
+        assertEquals(2, darkMaskDraws.size(), "MODERN_DARK has buttonTextShadow=true, so mask should draw shadow + foreground");
+        assertEquals(IDrawable.shadowColor(UITheme.MODERN_DARK.iconColor()), darkMaskDraws.get(0).tint());
+        assertEquals(UITheme.MODERN_DARK.iconColor(), darkMaskDraws.get(1).tint());
+
+        assertTrue(darkCalls.stream().anyMatch(c ->
+                c.resourceId().equals("test:icons/arrow_mask.png")
+                        && c.x() == disabledMaskBtn.globalRect().x()
+                        && c.tint() == UITheme.MODERN_DARK.iconDisabledColor()));
+
+        // 3. Hover on MODERN_DARK keeps mask icon steady (stays bright iconColor + shadow, no jarring hover flip)
+        root.onMouseMove(maskBtn.globalRect().x() + 4, maskBtn.globalRect().y() + 4);
+        List<DrawCall> hoverCalls = new ArrayList<>();
+        root.renderBase(recordingCanvas(UITheme.MODERN_DARK, hoverCalls));
+        List<DrawCall> hoverMaskDraws = hoverCalls.stream()
+                .filter(c -> c.resourceId().equals("test:icons/arrow_mask.png")
+                        && c.x() >= maskBtn.globalRect().x() && c.x() <= maskBtn.globalRect().x() + 1)
+                .toList();
+        assertEquals(2, hoverMaskDraws.size(), "Mask icon stays steady with shadow on hover");
+        assertEquals(UITheme.MODERN_DARK.iconColor(), hoverMaskDraws.get(1).tint());
+    }
+
+    @Test
+    void semanticThemeTextColorsAdaptAutomaticallyAcrossLightAndDarkThemes() {
+        xyz.eaker.etlib.ui.widget.Label primary = ETUI.label("P").primary();
+        xyz.eaker.etlib.ui.widget.Label secondary = ETUI.label("S").secondary();
+        xyz.eaker.etlib.ui.widget.Label muted = ETUI.label("M").muted();
+        xyz.eaker.etlib.ui.widget.Label accent = ETUI.label("A").accent();
+        xyz.eaker.etlib.ui.widget.Label success = ETUI.label("OK").success();
+        xyz.eaker.etlib.ui.widget.Label danger = ETUI.label("ERR").danger();
+        xyz.eaker.etlib.ui.widget.Label onDark = ETUI.label("D").onDark();
+
+        UIRoot root = new UIRoot(ETUI.column(primary, secondary, muted, accent, success, danger, onDark));
+        root.resize(120, 120);
+        root.layoutIfNeeded();
+
+        java.util.Map<String, Integer> colors = new java.util.LinkedHashMap<>();
+        IUICanvas spyCanvas = new IUICanvas() {
+            @Override public UITheme theme() { return root.theme(); }
+            @Override public void fillRect(int x, int y, int width, int height, int argb) {}
+            @Override public void drawBorder(int x, int y, int width, int height, int argb) {}
+            @Override public void drawTexture(TextureSpec spec, int x, int y, int width, int height, int tintArgb) {}
+            @Override public void drawText(String text, int x, int y, int argb, boolean shadow) {
+                colors.put(text, argb);
+            }
+            @Override public int measureTextWidth(String text) { return text.length() * 6; }
+            @Override public int fontHeight() { return 9; }
+            @Override public void pushScissor(Rect rect) {}
+            @Override public void popScissor() {}
+            @Override public void pushTranslate(int dx, int dy) {}
+            @Override public void popTranslate() {}
+        };
+
+        root.setTheme(UITheme.MODERN);
+        root.renderBase(spyCanvas);
+        assertEquals(UITheme.MODERN.textPrimary(), colors.get("P"));
+        assertEquals(UITheme.MODERN.textSecondary(), colors.get("S"));
+        assertEquals(UITheme.MODERN.textMuted(), colors.get("M"));
+        assertEquals(UITheme.MODERN.textAccent(), colors.get("A"));
+        assertEquals(UITheme.MODERN.textSuccess(), colors.get("OK"));
+        assertEquals(UITheme.MODERN.textDanger(), colors.get("ERR"));
+        assertEquals(UITheme.MODERN.textOnDark(), colors.get("D"));
+
+        // Switching to MODERN_DARK updates every semantic label color automatically without rebuilding UI
+        colors.clear();
+        root.setTheme(UITheme.MODERN_DARK);
+        root.renderBase(spyCanvas);
+        assertEquals(UITheme.MODERN_DARK.textPrimary(), colors.get("P"));
+        assertEquals(UITheme.MODERN_DARK.textSecondary(), colors.get("S"));
+        assertEquals(UITheme.MODERN_DARK.textAccent(), colors.get("A"));
+        assertEquals(UITheme.MODERN_DARK.textSuccess(), colors.get("OK"));
+        assertEquals(UITheme.MODERN_DARK.textDanger(), colors.get("ERR"));
+        assertNotEquals(UITheme.MODERN.textPrimary(), UITheme.MODERN_DARK.textPrimary());
+        assertNotEquals(UITheme.MODERN.textAccent(), UITheme.MODERN_DARK.textAccent());
+    }
+
+    @Test
+    void languageFilesAreValidJsonAndContainAllThemeConfigTranslations() throws Exception {
+        for (String lang : List.of("en_us", "zh_cn")) {
+            String path = "/assets/etlib/lang/" + lang + ".json";
+            try (var stream = ThemeAndSeamTest.class.getResourceAsStream(path)) {
+                assertNotNull(stream, "Missing lang resource: " + path);
+                String json = new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                com.google.gson.JsonObject obj = com.google.gson.JsonParser.parseString(json).getAsJsonObject();
+                assertTrue(obj.has("etlib.configuration.title"), lang + " missing title");
+                assertTrue(obj.has("etlib.configuration.section.etlib.client.toml.title"), lang + " missing section title");
+                assertTrue(obj.has("etlib.configuration.theme.useCustomTheme"), lang + " missing useCustomTheme key");
+                assertTrue(obj.has("etlib.configuration.theme.builtinTheme"), lang + " missing builtinTheme key");
+                assertTrue(obj.has("etlib.configuration.theme.builtinTheme.value.MODERN_CLEAN.name"), lang + " missing builtinTheme enum value");
+                assertTrue(obj.has("etlib.configuration.theme.customThemeId"), lang + " missing customThemeId key");
+                assertTrue(obj.has("etlib.configuration.theme.disabledStyle"), lang + " missing disabledStyle key");
+                assertTrue(obj.has("etlib.configuration.theme.disabledStyle.value.HATCHED.name"), lang + " missing disabledStyle enum value");
+                assertTrue(obj.has("etlib.configuration.theme.fluidShowUnit.value.THEME_DEFAULT.name"), lang + " missing fluidShowUnit enum value");
+            }
+        }
     }
 }

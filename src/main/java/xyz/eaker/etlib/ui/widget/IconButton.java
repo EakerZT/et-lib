@@ -8,6 +8,7 @@ import xyz.eaker.etlib.ui.core.UICursor;
 import xyz.eaker.etlib.ui.core.UIElement;
 import xyz.eaker.etlib.ui.render.IDrawable;
 import xyz.eaker.etlib.ui.render.IUICanvas;
+import xyz.eaker.etlib.ui.render.TextureSpec;
 import xyz.eaker.etlib.ui.render.ThemeSlot;
 
 import java.util.function.BooleanSupplier;
@@ -32,6 +33,8 @@ public class IconButton extends UIElement {
     private Integer bgColor;
     private Integer hoverBgColor;
     private Integer selectedBgColor;
+    private Integer iconTintOverride;
+    private Boolean iconShadowOverride;
 
     private BooleanSupplier selectedCondition;
     private BooleanSupplier actionCondition;
@@ -54,6 +57,26 @@ public class IconButton extends UIElement {
 
     public IconButton icon(IDrawable icon) {
         this.iconSupplier = icon != null ? () -> icon : null;
+        return this;
+    }
+
+    /** Declares a full-color icon texture that renders untouched across all themes. */
+    public IconButton iconColor(TextureSpec spec) {
+        return icon(spec != null ? IDrawable.color(spec) : null);
+    }
+
+    /** Declares a monochrome white mask icon texture that automatically adapts its tint to light/dark themes and button states. */
+    public IconButton iconMask(TextureSpec spec) {
+        return icon(spec != null ? IDrawable.mask(spec) : null);
+    }
+
+    public IconButton iconTint(int argb) {
+        this.iconTintOverride = argb;
+        return this;
+    }
+
+    public IconButton iconShadow(boolean shadow) {
+        this.iconShadowOverride = shadow;
         return this;
     }
 
@@ -177,21 +200,38 @@ public class IconButton extends UIElement {
         boolean active = isEffectivelyEnabled();
         boolean selected = isSelected();
         boolean hovered = active && root != null && root.hoveredElement() == this;
+        boolean pressed = hovered && root.pressedElement() == this;
 
         if (background == null) {
-            String slotKey = !active
-                    ? ThemeSlot.ICON_BUTTON_DISABLED
-                    : (selected
-                    ? (hovered ? ThemeSlot.ICON_BUTTON_SELECTED_HOVER : ThemeSlot.ICON_BUTTON_SELECTED)
-                    : (hovered ? ThemeSlot.ICON_BUTTON_HOVER : ThemeSlot.ICON_BUTTON));
             boolean hasCustomColor = (bgColor != null || hoverBgColor != null || selectedBgColor != null);
-            if (hasCustomColor || !canvas.drawThemed(slotKey, globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(), effectiveTint())) {
+            boolean drawn = false;
+            if (!hasCustomColor) {
+                int x = globalRect.x();
+                int y = globalRect.y();
+                int w = globalRect.width();
+                int h = globalRect.height();
+                int tint = effectiveTint();
+                if (!active) {
+                    drawn = canvas.drawThemed(ThemeSlot.ICON_BUTTON_DISABLED, x, y, w, h, tint);
+                } else if (selected) {
+                    String slotKey = hovered ? ThemeSlot.ICON_BUTTON_SELECTED_HOVER : ThemeSlot.ICON_BUTTON_SELECTED;
+                    drawn = canvas.drawThemed(slotKey, x, y, w, h, tint);
+                } else if (pressed) {
+                    drawn = canvas.drawThemed(ThemeSlot.ICON_BUTTON_PRESSED, x, y, w, h, tint)
+                            || canvas.drawThemed(ThemeSlot.ICON_BUTTON_HOVER, x, y, w, h, tint)
+                            || canvas.drawThemed(ThemeSlot.ICON_BUTTON, x, y, w, h, tint);
+                } else {
+                    String slotKey = hovered ? ThemeSlot.ICON_BUTTON_HOVER : ThemeSlot.ICON_BUTTON;
+                    drawn = canvas.drawThemed(slotKey, x, y, w, h, tint);
+                }
+            }
+            if (!drawn) {
                 int normal = bgColor != null ? bgColor : t.buttonBg();
                 int hover = hoverBgColor != null ? hoverBgColor : t.buttonHoverBg();
                 int sel = selectedBgColor != null ? selectedBgColor : t.buttonSelectedBg();
                 int bg = !active ? t.buttonDisabledBg() : (selected ? sel : (hovered ? hover : normal));
-                int topLight = selected ? t.panelDark() : t.panelLight();
-                int bottomDark = selected ? t.panelLight() : t.panelDark();
+                int topLight = (selected || pressed) ? t.panelDark() : t.panelLight();
+                int bottomDark = (selected || pressed) ? t.panelLight() : t.panelDark();
                 canvas.drawBevelPanel(
                         globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(),
                         bg, topLight, bottomDark, t.panelBorder()
@@ -199,9 +239,27 @@ public class IconButton extends UIElement {
             }
         }
 
+        if (!active && globalRect.width() > 4 && globalRect.height() > 4) {
+            canvas.drawThemed(
+                    ThemeSlot.DISABLED_OVERLAY,
+                    globalRect.x() + 2, globalRect.y() + 2,
+                    globalRect.width() - 4, globalRect.height() - 4
+            );
+        }
+
         IDrawable activeIcon = currentIcon();
         if (activeIcon != null) {
-            activeIcon.draw(canvas, resolveIconRect());
+            Rect iconRect = resolveIconRect();
+            int yOffset = ToggleButton.resolveSafeIconOffsetY(iconRect, globalRect, t, active, hovered, pressed);
+            if (yOffset != 0) {
+                iconRect = new Rect(iconRect.x(), iconRect.y() + yOffset, iconRect.width(), iconRect.height());
+            }
+            int themeFg = !active
+                    ? t.iconDisabledColor()
+                    : (selected ? t.buttonSelectedText() : t.iconColor());
+            int fgColor = (active && iconTintOverride != null) ? iconTintOverride : themeFg;
+            boolean fgShadow = iconShadowOverride != null ? iconShadowOverride : t.buttonTextShadow();
+            activeIcon.draw(canvas, iconRect, fgColor, fgShadow);
         }
         if (hovered && hoverOverlay != null) {
             hoverOverlay.draw(canvas, globalRect);

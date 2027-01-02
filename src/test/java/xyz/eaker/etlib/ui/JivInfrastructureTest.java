@@ -87,6 +87,11 @@ class JivInfrastructureTest {
                     highlightDraws.incrementAndGet();
                 }
             }
+            @Override public void drawTexture(xyz.eaker.etlib.ui.render.TextureSpec spec, int x, int y, int width, int height, int tintArgb) {
+                if (spec.resourceId().endsWith("drag_target_highlight.png")) {
+                    highlightDraws.incrementAndGet();
+                }
+            }
             @Override public void drawBorder(int x, int y, int width, int height, int argb) {}
             @Override public void drawText(String text, int x, int y, int argb, boolean shadow) {}
             @Override public int measureTextWidth(String text) { return text.length() * 6; }

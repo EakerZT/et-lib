@@ -7,6 +7,7 @@ import xyz.eaker.etlib.ui.core.Rect;
 import xyz.eaker.etlib.ui.core.Size;
 import xyz.eaker.etlib.ui.core.UIElement;
 import xyz.eaker.etlib.ui.render.IUICanvas;
+import xyz.eaker.etlib.ui.render.ThemeTextColor;
 
 import java.util.List;
 import java.util.Objects;
@@ -18,6 +19,7 @@ public class Label extends UIElement {
     private Supplier<String> textSupplier;
     private Supplier<?> richTextSupplier;
     private IntSupplier colorSupplier;
+    private ThemeTextColor semanticColor;
     private Boolean shadowOverride;
     private boolean wrap = false;
     private boolean ellipsis = false;
@@ -140,14 +142,36 @@ public class Label extends UIElement {
     }
 
     public Label color(int argb) {
+        this.semanticColor = null;
         this.colorSupplier = () -> argb;
         return this;
     }
 
     public Label color(IntSupplier supplier) {
+        this.semanticColor = null;
         this.colorSupplier = supplier;
         return this;
     }
+
+    /**
+     * Binds this label's foreground color to a semantic {@link ThemeTextColor} role that automatically
+     * updates whenever the active {@link xyz.eaker.etlib.ui.render.UITheme} switches between light and dark modes.
+     */
+    public Label color(ThemeTextColor role) {
+        this.colorSupplier = null;
+        this.semanticColor = role;
+        return this;
+    }
+
+    public Label primary() { return color(ThemeTextColor.PRIMARY); }
+    public Label secondary() { return color(ThemeTextColor.SECONDARY); }
+    public Label muted() { return color(ThemeTextColor.MUTED); }
+    public Label accent() { return color(ThemeTextColor.ACCENT); }
+    public Label success() { return color(ThemeTextColor.SUCCESS); }
+    public Label warning() { return color(ThemeTextColor.WARNING); }
+    public Label danger() { return color(ThemeTextColor.DANGER); }
+    public Label onAccent() { return color(ThemeTextColor.ON_ACCENT); }
+    public Label onDark() { return color(ThemeTextColor.ON_DARK); }
 
     public Label shadow(boolean shadow) {
         this.shadowOverride = shadow;
@@ -232,7 +256,9 @@ public class Label extends UIElement {
 
     @Override
     protected void onRender(IUICanvas canvas) {
-        int color = colorSupplier != null ? colorSupplier.getAsInt() : canvas.theme().textPrimary();
+        int color = colorSupplier != null
+                ? colorSupplier.getAsInt()
+                : (semanticColor != null ? canvas.theme().textColor(semanticColor) : canvas.theme().textPrimary());
         int innerX = globalRect.x() + padding.left();
         int innerW = Math.max(0, globalRect.width() - padding.horizontal());
         int y = globalRect.y() + padding.top();

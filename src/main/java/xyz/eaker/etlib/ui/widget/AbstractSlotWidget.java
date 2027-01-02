@@ -140,15 +140,19 @@ public abstract class AbstractSlotWidget extends UIElement implements IResourceH
         }
 
         Rect inner = innerRect();
-        boolean hovered = highlightOnHover && isEffectivelyEnabled() && root != null && root.hoveredElement() == this;
-        boolean useVanillaSprite = vanillaDualHighlight && inner.width() == 16 && inner.height() == 16;
+        boolean active = isEffectivelyEnabled();
+        if (!active && inner.width() > 0 && inner.height() > 0) {
+            canvas.drawThemed(ThemeSlot.DISABLED_OVERLAY, inner.x(), inner.y(), inner.width(), inner.height());
+        }
+        boolean hovered = highlightOnHover && active && root != null && root.hoveredElement() == this;
+        boolean useThemeHighlight = vanillaDualHighlight;
         int outset = canvas.theme().slotHighlightOutset();
         int hlX = inner.x() - outset;
         int hlY = inner.y() - outset;
         int hlW = inner.width() + outset * 2;
         int hlH = inner.height() + outset * 2;
 
-        if (hovered && useVanillaSprite) {
+        if (hovered && useThemeHighlight) {
             canvas.drawThemed(ThemeSlot.SLOT_HIGHLIGHT_BACK, hlX, hlY, hlW, hlH);
         }
 
@@ -158,8 +162,11 @@ public abstract class AbstractSlotWidget extends UIElement implements IResourceH
 
         onRenderContent(canvas, inner);
 
+        boolean advancedStratum = false;
         if (hovered) {
-            if (!useVanillaSprite || !canvas.drawThemed(ThemeSlot.SLOT_HIGHLIGHT_FRONT, hlX, hlY, hlW, hlH)) {
+            canvas.nextStratum();
+            advancedStratum = true;
+            if (!useThemeHighlight || !canvas.drawThemed(ThemeSlot.SLOT_HIGHLIGHT_FRONT, hlX, hlY, hlW, hlH)) {
                 canvas.fillRect(inner.x(), inner.y(), inner.width(), inner.height(), hoverHighlightColor);
             }
         }
@@ -167,6 +174,9 @@ public abstract class AbstractSlotWidget extends UIElement implements IResourceH
         if (foregroundOverlaySupplier != null) {
             IDrawable fg = foregroundOverlaySupplier.get();
             if (fg != null) {
+                if (!advancedStratum) {
+                    canvas.nextStratum();
+                }
                 fg.draw(canvas, inner);
             }
         }

@@ -61,7 +61,7 @@ public class TextField extends UIElement {
     private Object richPlaceholder;
     private boolean clearOnRightClick = true;
     private int maxLength = 64;
-    private int selectionColor = 0x802F72A8;
+    private Integer selectionColorOverride;
     private Supplier<Integer> borderColorOverride;
 
     private int cursorPos;
@@ -101,7 +101,7 @@ public class TextField extends UIElement {
     }
 
     public TextField selectionColor(int argb) {
-        this.selectionColor = argb;
+        this.selectionColorOverride = argb;
         return this;
     }
 
@@ -226,14 +226,22 @@ public class TextField extends UIElement {
     @Override
     protected void onRender(IUICanvas canvas) {
         var t = canvas.theme();
-        boolean focused = isEffectivelyEnabled() && root != null && root.focusedElement() == this;
+        boolean active = isEffectivelyEnabled();
+        boolean focused = active && root != null && root.focusedElement() == this;
         String slotKey = focused ? ThemeSlot.INPUT_FOCUS : ThemeSlot.INPUT;
-        if (!canvas.drawThemed(slotKey, globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(), effectiveTint())) {
-            canvas.fillRect(globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(), t.inputBg());
+        int tint = active ? effectiveTint() : 0xFF888888;
+        if (!canvas.drawThemed(slotKey, globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(), tint)) {
+            canvas.fillRect(globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(), active ? t.inputBg() : t.buttonDisabledBg());
             canvas.drawBorder(
                     globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(),
                     focused ? t.inputFocusBorder() : t.inputBorder()
             );
+        }
+        if (!active && globalRect.width() > 2 && globalRect.height() > 2) {
+            canvas.fillRect(globalRect.x() + 1, globalRect.y() + 1, globalRect.width() - 2, globalRect.height() - 2, 0x44000000);
+            canvas.drawThemed(ThemeSlot.DISABLED_OVERLAY,
+                    globalRect.x() + 1, globalRect.y() + 1,
+                    globalRect.width() - 2, globalRect.height() - 2);
         }
         if (borderColorOverride != null) {
             Integer override = borderColorOverride.get();
@@ -248,7 +256,7 @@ public class TextField extends UIElement {
 
         boolean showingPlaceholder = text.isEmpty() && !focused && (richPlaceholder != null || !placeholder.isEmpty());
         String display = showingPlaceholder ? placeholder : text;
-        int color = showingPlaceholder ? t.inputPlaceholder() : t.inputText();
+        int color = !active ? t.inputPlaceholder() : (showingPlaceholder ? t.inputPlaceholder() : t.inputText());
 
         int padX = t.inputPadding();
         int innerX = globalRect.x() + padX;
@@ -270,7 +278,8 @@ public class TextField extends UIElement {
             int s1 = Math.max(cursorPos, selectionAnchor);
             int sx0 = drawX + canvas.measureTextWidth(text.substring(0, s0));
             int sx1 = drawX + canvas.measureTextWidth(text.substring(0, s1));
-            canvas.fillRect(sx0, drawY - 1, Math.max(1, sx1 - sx0), canvas.fontHeight() + 1, selectionColor);
+            int selColor = selectionColorOverride != null ? selectionColorOverride : t.inputSelection();
+            canvas.fillRect(sx0, drawY - 1, Math.max(1, sx1 - sx0), canvas.fontHeight() + 1, selColor);
         }
 
         // 2. Text / placeholder

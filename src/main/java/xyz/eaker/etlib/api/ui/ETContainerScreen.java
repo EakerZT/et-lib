@@ -16,6 +16,8 @@ import xyz.eaker.etlib.ui.core.OverlayLayer;
 import xyz.eaker.etlib.ui.core.Rect;
 import xyz.eaker.etlib.ui.core.UIElement;
 import xyz.eaker.etlib.ui.core.UIRoot;
+import xyz.eaker.etlib.ui.render.ThemeSlot;
+import xyz.eaker.etlib.ui.render.UITheme;
 import xyz.eaker.etlib.ui.widget.SlotWidget;
 import xyz.eaker.etlib.ui.widget.WindowFrame;
 
@@ -158,6 +160,27 @@ public abstract class ETContainerScreen<T extends ETMenu> extends AbstractContai
             return etSlot;
         }
         return null;
+    }
+
+    @Override
+    protected void extractSlots(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        Slot hovered = this.hoveredSlot;
+        boolean themedHighlight = uiRoot != null && hovered instanceof ETSlot && hovered.isActive();
+        if (themedHighlight) {
+            drawThemedSlotHighlight(graphics, hovered, ThemeSlot.SLOT_HIGHLIGHT_BACK);
+        }
+        super.extractSlots(graphics, mouseX, mouseY);
+        if (themedHighlight) {
+            graphics.nextStratum();
+            drawThemedSlotHighlight(graphics, hovered, ThemeSlot.SLOT_HIGHLIGHT_FRONT);
+        }
+    }
+
+    private void drawThemedSlotHighlight(GuiGraphicsExtractor graphics, Slot slot, String slotKey) {
+        UITheme theme = uiRoot.theme();
+        int outset = theme.slotHighlightOutset();
+        GuiGraphicsCanvas canvas = new GuiGraphicsCanvas(graphics, this.font, theme);
+        canvas.drawThemed(slotKey, slot.x - outset, slot.y - outset, 16 + outset * 2, 16 + outset * 2);
     }
 
     @Override

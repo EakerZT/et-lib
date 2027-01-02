@@ -201,6 +201,11 @@ public class RangeSlider extends UIElement {
             canvas.fillRect(globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(), t.inputBg());
             canvas.drawBorder(globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(), t.inputBorder());
         }
+        if (!active && globalRect.width() > 2 && globalRect.height() > 2) {
+            canvas.drawThemed(ThemeSlot.DISABLED_OVERLAY,
+                    globalRect.x() + 1, globalRect.y() + 1,
+                    globalRect.width() - 2, globalRect.height() - 2);
+        }
 
         float lo = lowValue();
         float hi = highValue();
@@ -224,15 +229,17 @@ public class RangeSlider extends UIElement {
             Object label = labelFormatter.apply(lo, hi);
             if (label != null) {
                 int tc = textColor != null ? textColor : (active ? t.buttonText() : t.buttonDisabledText());
-                int ty = globalRect.y() + (globalRect.height() - canvas.fontHeight()) / 2;
+                boolean shadow = t.buttonTextShadow();
+                int visualH = Math.max(1, canvas.fontHeight() - 1);
+                int ty = globalRect.y() + (globalRect.height() - visualH) / 2;
                 if (label instanceof String s) {
                     if (!s.isEmpty()) {
                         int tw = canvas.measureTextWidth(s);
-                        canvas.drawText(s, globalRect.x() + (globalRect.width() - tw) / 2, ty, tc, true);
+                        canvas.drawText(s, globalRect.x() + (globalRect.width() - tw) / 2, ty, tc, shadow);
                     }
                 } else {
                     int tw = canvas.measureRichTextWidth(label);
-                    canvas.drawRichText(label, globalRect.x() + (globalRect.width() - tw) / 2, ty, tc, true);
+                    canvas.drawRichText(label, globalRect.x() + (globalRect.width() - tw) / 2, ty, tc, shadow);
                 }
             }
         }
@@ -240,12 +247,23 @@ public class RangeSlider extends UIElement {
 
     private void drawHandle(IUICanvas canvas, int x, boolean active, boolean highlight, int tint) {
         var t = canvas.theme();
-        String slot = !active
-                ? ThemeSlot.ICON_BUTTON_DISABLED
-                : (highlight ? ThemeSlot.SLIDER_HANDLE_HOVER : ThemeSlot.SLIDER_HANDLE);
-        if (!canvas.drawThemed(slot, x, globalRect.y(), thumbWidth, globalRect.height(), tint)) {
+        boolean drawn;
+        if (!active) {
+            drawn = canvas.drawThemed(ThemeSlot.SLIDER_HANDLE_DISABLED, x, globalRect.y(), thumbWidth, globalRect.height(), tint)
+                    || canvas.drawThemed(ThemeSlot.BUTTON_DISABLED, x, globalRect.y(), thumbWidth, globalRect.height(), tint)
+                    || canvas.drawThemed(ThemeSlot.ICON_BUTTON_DISABLED, x, globalRect.y(), thumbWidth, globalRect.height(), tint);
+        } else {
+            String slot = highlight ? ThemeSlot.SLIDER_HANDLE_HOVER : ThemeSlot.SLIDER_HANDLE;
+            drawn = canvas.drawThemed(slot, x, globalRect.y(), thumbWidth, globalRect.height(), tint);
+        }
+        if (!drawn) {
             int bg = !active ? t.buttonDisabledBg() : (highlight ? t.buttonHoverBg() : t.buttonBg());
             canvas.drawBevelPanel(x, globalRect.y(), thumbWidth, globalRect.height(), bg, t.panelLight(), t.panelDark(), t.panelBorder());
+        }
+        if (!active && thumbWidth > 2 && globalRect.height() > 2) {
+            canvas.drawThemed(ThemeSlot.DISABLED_OVERLAY,
+                    x + 1, globalRect.y() + 1,
+                    thumbWidth - 2, globalRect.height() - 2);
         }
     }
 

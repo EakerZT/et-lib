@@ -183,16 +183,31 @@ public class Slider extends UIElement {
             canvas.fillRect(globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(), t.inputBg());
             canvas.drawBorder(globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(), t.inputBorder());
         }
+        if (!active && globalRect.width() > 2 && globalRect.height() > 2) {
+            canvas.drawThemed(ThemeSlot.DISABLED_OVERLAY,
+                    globalRect.x() + 1, globalRect.y() + 1,
+                    globalRect.width() - 2, globalRect.height() - 2);
+        }
 
         // 2. Thumb knob
         int travel = Math.max(0, globalRect.width() - thumbWidth);
         int thumbX = globalRect.x() + Math.round(normalizedRatio() * travel);
-        String thumbSlot = !active
-                ? ThemeSlot.BUTTON_DISABLED
-                : (hovered ? ThemeSlot.SLIDER_HANDLE_HOVER : ThemeSlot.SLIDER_HANDLE);
-        if (!canvas.drawThemed(thumbSlot, thumbX, globalRect.y(), thumbWidth, globalRect.height(), tint)) {
+        boolean drawnThumb;
+        if (!active) {
+            drawnThumb = canvas.drawThemed(ThemeSlot.SLIDER_HANDLE_DISABLED, thumbX, globalRect.y(), thumbWidth, globalRect.height(), tint)
+                    || canvas.drawThemed(ThemeSlot.BUTTON_DISABLED, thumbX, globalRect.y(), thumbWidth, globalRect.height(), tint);
+        } else {
+            String thumbSlot = hovered ? ThemeSlot.SLIDER_HANDLE_HOVER : ThemeSlot.SLIDER_HANDLE;
+            drawnThumb = canvas.drawThemed(thumbSlot, thumbX, globalRect.y(), thumbWidth, globalRect.height(), tint);
+        }
+        if (!drawnThumb) {
             int bg = !active ? t.buttonDisabledBg() : (hovered ? t.buttonHoverBg() : t.buttonBg());
             canvas.drawBevelPanel(thumbX, globalRect.y(), thumbWidth, globalRect.height(), bg, t.panelLight(), t.panelDark(), t.panelBorder());
+        }
+        if (!active && thumbWidth > 2 && globalRect.height() > 2) {
+            canvas.drawThemed(ThemeSlot.DISABLED_OVERLAY,
+                    thumbX + 1, globalRect.y() + 1,
+                    thumbWidth - 2, globalRect.height() - 2);
         }
 
         // 3. Centered label overlay
@@ -200,18 +215,20 @@ public class Slider extends UIElement {
             Object label = labelFormatter.apply(currentValue());
             if (label != null) {
                 int tc = textColor != null ? textColor : (active ? t.buttonText() : t.buttonDisabledText());
+                boolean shadow = t.buttonTextShadow();
+                int visualH = Math.max(1, canvas.fontHeight() - 1);
                 if (label instanceof String s) {
                     if (!s.isEmpty()) {
                         int tw = canvas.measureTextWidth(s);
                         int tx = globalRect.x() + (globalRect.width() - tw) / 2;
-                        int ty = globalRect.y() + (globalRect.height() - canvas.fontHeight()) / 2;
-                        canvas.drawText(s, tx, ty, tc, true);
+                        int ty = globalRect.y() + (globalRect.height() - visualH) / 2;
+                        canvas.drawText(s, tx, ty, tc, shadow);
                     }
                 } else {
                     int tw = canvas.measureRichTextWidth(label);
                     int tx = globalRect.x() + (globalRect.width() - tw) / 2;
-                    int ty = globalRect.y() + (globalRect.height() - canvas.fontHeight()) / 2;
-                    canvas.drawRichText(label, tx, ty, tc, true);
+                    int ty = globalRect.y() + (globalRect.height() - visualH) / 2;
+                    canvas.drawRichText(label, tx, ty, tc, shadow);
                 }
             }
         }

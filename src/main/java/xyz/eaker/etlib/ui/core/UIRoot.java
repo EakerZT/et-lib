@@ -1,6 +1,7 @@
 package xyz.eaker.etlib.ui.core;
 
 import xyz.eaker.etlib.ui.render.IUICanvas;
+import xyz.eaker.etlib.ui.render.ThemeSlot;
 import xyz.eaker.etlib.ui.render.UITheme;
 
 import java.util.List;
@@ -382,8 +383,10 @@ public class UIRoot {
         for (IGhostDropTarget target : allDropTargets()) {
             if (target.canAcceptDrop(activeDrag.payload())) {
                 Rect r = target.dropBounds();
-                canvas.fillRect(r.x(), r.y(), r.width(), r.height(), activeDrag.targetHighlightColor());
-                canvas.drawBorder(r.x(), r.y(), r.width(), r.height(), 0xFF39C5BB);
+                if (!canvas.drawThemed(ThemeSlot.DRAG_TARGET_HIGHLIGHT, r.x(), r.y(), r.width(), r.height())) {
+                    canvas.fillRect(r.x(), r.y(), r.width(), r.height(), activeDrag.targetHighlightColor());
+                    canvas.drawBorder(r.x(), r.y(), r.width(), r.height(), 0xFF39C5BB);
+                }
             }
         }
         if (activeDrag.preview() != null) {

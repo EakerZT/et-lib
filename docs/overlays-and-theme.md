@@ -119,19 +119,24 @@ List<IGhostDropTarget> dropTargets = ETClientOverlayManager.hostGhostDropTargets
 
 ## 3. 主题与渲染系统
 
-### 3.1 内置主题与全局切换
+### 3.1 内置主题、客户端配置与全局切换
 
-`xyz.eaker.etlib.ui.render.UITheme` 内置三套主题：
-- `UITheme.VANILLA`（原版灰白 3D 倒角风格）
-- `UITheme.DARK`（现代暗灰风格，基于 `VANILLA` 贴图乘法染色派生）
-- `UITheme.ENDLESS_TECH`（深海蓝 + 青绿工业风格）
+`xyz.eaker.etlib.ui.render.UITheme` 内置六套主题：
+- `UITheme.VANILLA`（`vanilla`：原版灰白 3D 倒角风格）
+- `UITheme.DARK`（`dark`：现代暗灰风格，基于 `VANILLA` 贴图乘法染色派生）
+- `UITheme.MODERN`（`modern`：参考 GTO / AE-UI 的亮色直角工业风格，带底部 2px 立体底座与冰蓝悬停高亮）
+- `UITheme.MODERN_DARK`（`modern_dark`：参考 GTO / AE-UI 的暗色直角工业风格，带底部 2px 立体底座与冰蓝悬停高亮）
+- `UITheme.MODERN_CLEAN`（`modern_clean`：**默认全局主题**，无底部 2px 底座的四边对称直角亮色风格）
+- `UITheme.MODERN_DARK_CLEAN`（`modern_dark_clean`：无底部 2px 底座的四边对称直角暗色风格）
+
+客户端配置（`etlib-client.toml`，可通过 `ETThemeConfig` 与 NeoForge Mods 界面内置的 `ETThemeConfigScreen` 实时调整）会在基础主题之上叠加用户级覆写层（`ETThemeOverrides`：`useCustomTheme`、`builtinTheme`、`customThemeId`、`panelTint`、`progressFillTint`、`disabledStyle`、`fluidShowUnit`、`fluidFormatAmount`、`panelTextShadow`、`buttonTextShadow`、`inactiveTabInset`），且在 `F3+T` 资源重载后自动重新应用。其中 `useCustomTheme` 关闭时通过 `builtinTheme` 下拉选择内建主题，开启时改为由 `customThemeId` 输入自定义资源包/模组主题 ID；`disabledStyle` 支持 `THEME_DEFAULT`（跟随主题）、`SOLID`（纯色扁平禁用态）与 `HATCHED`（叠加 45° 斜纹平铺层 `common/disabled_hatch_overlay.png`）。内置贴图按主题分目录存放于 `assets/etlib/textures/gui/theme/{vanilla,modern,modern_clean,modern_dark,modern_dark_clean,common}/`。
 
 ```java
 // 全局切换主题（响应式 State<UITheme>）
-UITheme.setGlobal(UITheme.ENDLESS_TECH);
+UITheme.setGlobal(UITheme.MODERN_DARK);
 
 // 或为单个界面覆盖主题
-uiRoot.setTheme(UITheme.DARK);
+uiRoot.setTheme(UITheme.MODERN);
 ```
 
 ### 3.2 代码派生自定义主题（`UITheme.Builder`）
@@ -184,6 +189,11 @@ UITheme flat = UITheme.builder("mymod:flat", "Flat")
     "earPadding": 4,
     "panelTextShadow": false,
     "buttonTextShadow": true,
+    "buttonHoverTextShadow": false,
+    "buttonPressedTextShadow": false,
+    "buttonTextOffsetY": -1,
+    "buttonHoverOffsetY": -1,
+    "buttonPressedOffsetY": 0,
     "slotHighlightOutset": 4,
     "scrollbarTrackPadding": 1,
     "scrollbarThumbWidth": 12,
@@ -225,9 +235,11 @@ UITheme flat = UITheme.builder("mymod:flat", "Flat")
   - 九宫格贴图：`id`（若配置了顶层 `atlas` 可省略）+ `w`/`h`（或 `texW`/`texH`）+ 可选 `u`/`v`/`uW`/`vH` + `border`（或 `borderLeft`/`borderTop`/`borderRight`/`borderBottom`）+ 可选 `tiled`
   - 设为 `null` 可清除父主题的贴图，回退到程序化 3D 倒角绘制。
 - **内置 `ThemeSlot` 常用键名**：
-  `panel`、`title_ear`、`tab_active`、`tab_inactive`、`left_tab_active`、`left_tab_inactive`、`left_ear`、`scroll_ear`、`inner_corner_tl/tr/bl/br`、`slot`、`slot_highlight_back/front`、`button`、`button_hover`、`button_disabled`、`icon_button`（及 `_hover` / `_selected` / `_selected_hover` / `_disabled`）、`input`、`input_focus`、`scrollbar_track`、`scrollbar_thumb`、`scrollbar_thumb_disabled`、`progress_track`、`progress_fill`、`slider_track`、`slider_track_hover`、`slider_handle`、`slider_handle_hover`、`checkbox`（及 `_hover` / `_checked` / `_checked_hover`）、`tooltip`。
+  `panel`、`tab_inactive_panel`、`title_ear`、`tab_active`、`tab_inactive`、`left_tab_active`、`left_tab_inactive`、`left_ear`、`scroll_ear`、`inner_corner_tl/tr/bl/br`、`slot`、`fluid_slot`、`slot_highlight_back/front`、`drag_target_highlight`、`disabled_overlay`、`button`（及 `_hover` / `_pressed` / `_selected` / `_selected_hover` / `_disabled`）、`icon_button`（及 `_hover` / `_pressed` / `_selected` / `_selected_hover` / `_disabled`）、`toggle_on`、`toggle_on_hover`、`icon_toggle_on`、`icon_toggle_on_hover`、`input`、`input_focus`、`display_panel`、`inset_panel`、`dropdown_option_hover`、`dropdown_option_selected`、`scrollbar_track`、`scrollbar_thumb`、`scrollbar_thumb_disabled`、`progress_track`、`progress_fill`、`slider_track`、`slider_track_hover`、`slider_handle`、`slider_handle_hover`、`slider_handle_disabled`、`checkbox`（及 `_hover` / `_checked` / `_checked_hover` / `_disabled`）、`tooltip`。
 - **`colors` 可配置键名**：
-  `panelBg`、`panelLight`、`panelDark`、`panelBorder`、`tabInactiveBg`、`slotBg`、`slotDark`、`slotLight`、`buttonBg`、`buttonHoverBg`、`buttonSelectedBg`、`buttonDisabledBg`、`buttonText`、`buttonDisabledText`、`textPrimary`、`textSecondary`、`inputBg`、`inputBorder`、`inputFocusBorder`、`inputText`、`inputPlaceholder`、`progressTrack`、`progressFill`、`popoverBackdrop`、`modalBackdrop`、`tooltipBg`、`tooltipBorder`、`tooltipText`、`tooltipSubText`。
+  `panelBg`、`panelLight`、`panelDark`、`panelBorder`、`tabInactiveBg`、`slotBg`、`slotDark`、`slotLight`、`buttonBg`、`buttonHoverBg`、`buttonSelectedBg`、`buttonDisabledBg`、`buttonText`、`buttonHoverText`、`buttonPressedText`、`buttonSelectedText`、`buttonDisabledText`、`iconColor`、`iconDisabledColor`、`textPrimary`、`textSecondary`、`textMuted`、`textAccent`、`textSuccess`、`textWarning`、`textDanger`、`textOnDark`、`inputBg`、`inputBorder`、`inputFocusBorder`、`inputText`、`inputPlaceholder`、`inputSelection`、`progressTrack`、`progressFill`、`popoverBackdrop`、`modalBackdrop`、`tooltipBg`、`tooltipBorder`、`tooltipText`、`tooltipSubText`。
+- **语义文字颜色预设（`ThemeTextColor`）**：
+  代码里请优先使用 `Label.color(ThemeTextColor)`（或快捷链式方法 `.primary()` / `.secondary()` / `.muted()` / `.accent()` / `.success()` / `.warning()` / `.danger()` / `.onAccent()` / `.onDark()`），以及自定义绘制中的 `canvas.theme().textColor(ThemeTextColor)`，避免硬编码 ARGB 十六进制导致亮/暗主题切换时文字看不清。
 
 ### 3.4 自定义绘制（`IDrawable` & `IUICanvas`）
 
@@ -240,7 +252,8 @@ IDrawable.insetPanel();               // 1px 主题内凹边框（透明底色�
 IDrawable.insetPanel(0xFF22252A);     // 1px 主题内凹边框 + 自定义底色
 IDrawable.bordered(0xFF1E1E1E, 0xFF39C5BB);
 IDrawable.themed(ThemeSlot.ICON_BUTTON);
-IDrawable.texture(TextureSpec.full("mymod:textures/gui/icon.png", 16, 16));
+IDrawable.texture(TextureSpec.full("mymod:textures/gui/icon.png", 16, 16)); // 色彩图（原封不动，等价 IDrawable.color(...)）
+IDrawable.mask(TextureSpec.full("mymod:textures/gui/arrow_mask.png", 9, 7)); // 单色纯白底图（在 IconButton / ToggleButton 中自动随亮/暗主题与悬停/禁用状态染色）
 
 // 自定义绘制 lambda
 IDrawable customIcon = (canvas, r) -> {

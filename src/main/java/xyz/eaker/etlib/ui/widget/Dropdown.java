@@ -1,6 +1,7 @@
 package xyz.eaker.etlib.ui.widget;
 
 import xyz.eaker.etlib.ui.core.Constraints;
+import xyz.eaker.etlib.ui.core.Insets;
 import xyz.eaker.etlib.ui.core.OverlayEntry;
 import xyz.eaker.etlib.ui.core.PopoverPlacement;
 import xyz.eaker.etlib.ui.core.Rect;
@@ -12,6 +13,7 @@ import xyz.eaker.etlib.ui.core.IUIEvent;
 import xyz.eaker.etlib.ui.layout.Column;
 import xyz.eaker.etlib.ui.layout.ScrollView;
 import xyz.eaker.etlib.ui.render.IDrawable;
+import xyz.eaker.etlib.ui.render.TextureSpec;
 import xyz.eaker.etlib.ui.render.ThemeSlot;
 import xyz.eaker.etlib.ui.render.IUICanvas;
 
@@ -101,7 +103,15 @@ public class Dropdown<T> extends UIElement {
         if (options == null || options.isEmpty()) return;
 
         int popupW = Math.max(40, globalRect.width());
-        int innerW = Math.max(20, popupW - 4);
+        TextureSpec panelSpec = root.theme().texture(ThemeSlot.PANEL);
+        Insets popupPad = panelSpec != null
+                ? new Insets(
+                        Math.max(2, panelSpec.borderLeft()),
+                        Math.max(2, panelSpec.borderTop()),
+                        Math.max(2, panelSpec.borderRight()),
+                        Math.max(2, panelSpec.borderBottom()))
+                : Insets.all(2);
+        int innerW = Math.max(20, popupW - popupPad.horizontal());
         Column listCol = new Column().gap(1);
         T current = selectedState.peek();
 
@@ -129,7 +139,7 @@ public class Dropdown<T> extends UIElement {
         }
 
         UIElement container = new UIElement()
-                .padding(2)
+                .padding(popupPad)
                 .background(IDrawable.standardPanel());
         container.addChild(popupBody);
 
@@ -165,25 +175,48 @@ public class Dropdown<T> extends UIElement {
     protected void onRender(IUICanvas canvas) {
         var t = canvas.theme();
         boolean active = isEffectivelyEnabled();
-        boolean hovered = active && (isOpen() || (root != null && root.hoveredElement() == this));
-        String slotKey = !active
-                ? ThemeSlot.BUTTON_DISABLED
-                : (hovered ? ThemeSlot.BUTTON_HOVER : ThemeSlot.BUTTON);
+        boolean directHover = active && root != null && root.hoveredElement() == this;
+        boolean hovered = active && (isOpen() || directHover);
+        boolean pressed = directHover && root.pressedElement() == this;
+        int x = globalRect.x();
+        int y = globalRect.y();
+        int w = globalRect.width();
+        int h = globalRect.height();
+        int tint = effectiveTint();
 
-        if (!canvas.drawThemed(slotKey, globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(), effectiveTint())) {
+        boolean drawn;
+        if (!active) {
+            drawn = canvas.drawThemed(ThemeSlot.BUTTON_DISABLED, x, y, w, h, tint);
+        } else if (pressed) {
+            drawn = canvas.drawThemed(ThemeSlot.BUTTON_PRESSED, x, y, w, h, tint)
+                    || canvas.drawThemed(ThemeSlot.BUTTON_HOVER, x, y, w, h, tint)
+                    || canvas.drawThemed(ThemeSlot.BUTTON, x, y, w, h, tint);
+        } else {
+            String slotKey = hovered ? ThemeSlot.BUTTON_HOVER : ThemeSlot.BUTTON;
+            drawn = canvas.drawThemed(slotKey, x, y, w, h, tint);
+        }
+        if (!drawn) {
             int bg = !active ? t.buttonDisabledBg() : (hovered ? t.buttonHoverBg() : t.buttonBg());
-            canvas.drawBevelPanel(globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(),
+            canvas.drawBevelPanel(x, y, w, h,
                     bg, t.panelLight(), t.panelDark(), t.panelBorder());
         }
+        if (!active && w > 4 && h > 4) {
+            canvas.drawThemed(ThemeSlot.DISABLED_OVERLAY, x + 2, y + 2, w - 4, h - 4);
+        }
 
-        int tc = active ? t.buttonText() : t.buttonDisabledText();
-        int textY = globalRect.y() + (globalRect.height() - canvas.fontHeight()) / 2;
+        int tc = !active ? t.buttonDisabledText() : (pressed ? t.buttonPressedText() : (hovered ? t.buttonHoverText() : t.buttonText()));
+        boolean shadow = active
+                ? (pressed ? t.buttonPressedTextShadow() : (hovered ? t.buttonHoverTextShadow() : t.buttonTextShadow()))
+                : t.buttonTextShadow();
+        int visualH = Math.max(1, canvas.fontHeight() - 1);
+        int yOffset = !active ? 0 : (pressed ? t.buttonPressedOffsetY() : (hovered ? t.buttonHoverOffsetY() : t.buttonTextOffsetY()));
+        int textY = y + (h - visualH) / 2 + yOffset;
 
         // Right-side arrow indicator
         String arrow = isOpen() ? "▲" : "▼";
         int arrowW = canvas.measureTextWidth(arrow);
         int arrowX = globalRect.right() - arrowW - 5;
-        canvas.drawText(arrow, arrowX, textY, tc, true);
+        canvas.drawText(arrow, arrowX, textY, tc, shadow);
 
         // Left-aligned selected label clipped before the arrow
         Object label = labelFormatter.apply(selectedValue());
@@ -192,9 +225,9 @@ public class Dropdown<T> extends UIElement {
             if (clipW > 0) {
                 canvas.pushScissor(new Rect(globalRect.x() + 5, globalRect.y() + 1, clipW, Math.max(0, globalRect.height() - 2)));
                 if (label instanceof String s) {
-                    canvas.drawText(s, globalRect.x() + 5, textY, tc, true);
+                    canvas.drawText(s, globalRect.x() + 5, textY, tc, shadow);
                 } else {
-                    canvas.drawRichText(label, globalRect.x() + 5, textY, tc, true);
+                    canvas.drawRichText(label, globalRect.x() + 5, textY, tc, shadow);
                 }
                 canvas.popScissor();
             }
@@ -244,17 +277,23 @@ public class Dropdown<T> extends UIElement {
             var t = canvas.theme();
             boolean hovered = root != null && root.hoveredElement() == this;
             if (hovered) {
-                canvas.fillRect(globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(), t.buttonHoverBg());
+                if (!canvas.drawThemed(ThemeSlot.DROPDOWN_OPTION_HOVER, globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(), effectiveTint())) {
+                    canvas.fillRect(globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(), t.buttonHoverBg());
+                }
             } else if (selected) {
-                canvas.fillRect(globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(), t.buttonSelectedBg());
+                if (!canvas.drawThemed(ThemeSlot.DROPDOWN_OPTION_SELECTED, globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(), effectiveTint())) {
+                    canvas.fillRect(globalRect.x(), globalRect.y(), globalRect.width(), globalRect.height(), t.buttonSelectedBg());
+                }
             }
             if (label != null) {
-                int ty = globalRect.y() + (globalRect.height() - canvas.fontHeight()) / 2;
-                int tc = (hovered || selected) ? t.buttonText() : t.textPrimary();
+                int visualH = Math.max(1, canvas.fontHeight() - 1);
+                int ty = globalRect.y() + (globalRect.height() - visualH) / 2;
+                int tc = hovered ? t.buttonHoverText() : (selected ? t.buttonSelectedText() : t.textPrimary());
+                boolean shadow = hovered ? t.buttonHoverTextShadow() : (selected ? t.buttonTextShadow() : t.panelTextShadow());
                 if (label instanceof String s) {
-                    canvas.drawText(s, globalRect.x() + 4, ty, tc, hovered || selected);
+                    canvas.drawText(s, globalRect.x() + 4, ty, tc, shadow);
                 } else {
-                    canvas.drawRichText(label, globalRect.x() + 4, ty, tc, hovered || selected);
+                    canvas.drawRichText(label, globalRect.x() + 4, ty, tc, shadow);
                 }
             }
         }
